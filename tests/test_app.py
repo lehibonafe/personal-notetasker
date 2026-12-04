@@ -4,7 +4,7 @@ import unittest
 
 from firefox import BACKSPACE, CTRL, DOWN, END, ENTER, ESCAPE, HOME, RIGHT, ROOT, Handler, shared_page
 
-CHECKS = 88
+CHECKS = 93
 STORED = """return Object.keys(localStorage).filter((k) => k.startsWith("plain-notes:note:")).map((k) => localStorage[k])"""
 
 
@@ -102,6 +102,7 @@ class App(unittest.TestCase):
         self.page.click("#body .link")
         self.page.click(".link-box input")
         self.page.type("Docs")
+        self.page.click("[data-key=all]")
         self.page.click("#list a[href='#n1']")
         self.page.wait("return document.querySelector('#body').textContent === 'two'")
         self.assertEqual(sorted(self.bodies()), ["see [Docs](https://a.b)", "two"])
@@ -194,6 +195,7 @@ class App(unittest.TestCase):
         self.paste_image()
         self.page.press(CTRL, "a")
         self.page.press(CTRL, "x")
+        self.page.click("[data-key=all]")
         self.page.click("#list a[href='#n1']")
         self.page.wait("return document.querySelector('#body').textContent === 'two'")
         self.page.click("#body p", 1, 8)
@@ -218,6 +220,7 @@ class App(unittest.TestCase):
         self.start("``a``\n```x```", "- b")
         before = self.page.js(STORED)
         self.page.click("#body")
+        self.page.click("[data-key=all]")
         for note in ("n1", "n0"):
             self.page.click(f"#list a[href='#{note}']")
             self.page.wait(f"return location.hash === '#{note}'")
@@ -228,6 +231,7 @@ class App(unittest.TestCase):
         self.start("one", "two")
         self.page.click("#body p")
         self.page.type("`x`")
+        self.page.click("[data-key=all]")
         self.page.click("#list a[href='#n1']")
         self.page.wait("return document.querySelector('#body').textContent === 'two'")
         texts = sorted(self.bodies())
@@ -291,6 +295,8 @@ class App(unittest.TestCase):
         look = """const open = document.querySelector("#views [aria-expanded=true].view"), pane = document.querySelector("#list-pane");
             return [open?.dataset.key ?? null, pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent),
               pane.previousElementSibling.textContent]"""
+        self.assertEqual(self.page.js(look)[:2], [None, None], "nothing is open at the start")
+        self.page.click("[data-key=all]")
         self.assertEqual(self.page.js(look), ["all", ["T0", "T1"], "All notes2"])
         icon = "return document.querySelector('[data-key=a] .folder-icon').innerHTML"
         closed = self.page.js(icon)

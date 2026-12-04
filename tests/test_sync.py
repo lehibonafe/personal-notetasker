@@ -258,6 +258,7 @@ class Sync(unittest.TestCase):
         self.new_device(note("a", "A", "start"))
         self.sign_in()
         self.cloud.down = True
+        self.page.click("[data-key=all]")
         self.page.click("#list a")
         self.page.click("#body")
         self.page.type(" mine")
@@ -274,6 +275,7 @@ class Sync(unittest.TestCase):
         self.new_device(note("a", "A", "start"))
         self.sign_in()
         self.cloud.before_write = lambda: self.remote("a", "A", "theirs")
+        self.page.click("[data-key=all]")
         self.page.click("#list a")
         self.page.click("#body")
         self.page.type(" mine")
@@ -294,6 +296,7 @@ class Sync(unittest.TestCase):
     def test_clearing_a_note_does_not_bring_the_text_back(self):
         self.new_device(note("a", "", "x"))
         self.sign_in()
+        self.page.click("[data-key=all]")
         self.page.click("#list a")
         self.page.click("#body")
         self.page.press(CTRL, "a")

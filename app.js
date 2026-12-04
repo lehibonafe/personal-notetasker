@@ -14,7 +14,7 @@ const notes = new Map(); // id -> { id, title, body, folderId, pinned, created, 
 let folders = [];        // [{ id, name }]
 let inTasks = false;     // on a phone, whether the Tasks tab is shown instead of Notes
 let view = "all";        // the folder last opened: "all", "trash", or a folder id
-let viewShown = true;    // whether it is dropped down to show its notes
+let viewShown = false;   // whether it is dropped down to show its notes
 let query = "";
 let openId = null;
 let sync = null;         // set at the end, if config.js is filled in
@@ -267,6 +267,7 @@ function renderViews() {
   add.type = "button";
   add.dataset.key = "+";
   add.onclick = () => openFolderDialog(null);
+  if (matchMedia("(hover: hover)").matches) add.title = /Mac|iPhone|iPad/.test(navigator.platform) ? "New folder (⌥⇧N)" : "New folder (Alt+Shift+N)";
   buttons.splice(-1, 0, add); // Trash stays last.
 
   const pane = $("list-pane");
@@ -1340,6 +1341,9 @@ document.addEventListener("keydown", (e) => {
   } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyN") {
     e.preventDefault();
     createNote();
+  } else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === "KeyN") {
+    e.preventDefault();
+    openFolderDialog(null);
   }
 });
 if (matchMedia("(hover: hover)").matches) {

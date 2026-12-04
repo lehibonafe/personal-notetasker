@@ -9,9 +9,10 @@ const items=()=>[...d.querySelectorAll('#list a')];const v=n=>[...d.querySelecto
 const shown=()=>d.querySelector('.list-pane').getAttribute('aria-label'),kb=n=>v('Options for '+n);
 const stored=()=>Object.keys(localStorage).filter(k=>k.includes('note:')).length;
 ok('empty start',items().length===0&&!$('no-note').hidden);
+ok('no folder open at start',!d.querySelector('#views [aria-expanded=true]')&&$('list-pane').hidden);
 $('new-note').click();await w8();ok('editor opens, title focused',!$('editor').hidden&&d.activeElement===$('title'));ok('blank not stored',stored()===0);
 $('new-note').click();await w8();ok('blank discarded',items().length===1);
-type('title','Shopping <b>x</b>');type('body','milk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));
+type('title','Shopping <b>x</b>');type('body','milk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));{const cs=w.getComputedStyle(d.querySelector('#list a[aria-current]')),fv=d.querySelector('#views .view[aria-current]');const probe=d.createElement('i');probe.style.color='var(--selected)';d.body.append(probe);const sel=w.getComputedStyle(probe).color;probe.remove();ok('open note: grey background, no bar',cs.backgroundColor===sel&&cs.boxShadow==='none');ok('current folder: no background',fv&&w.getComputedStyle(fv).backgroundColor==='rgba(0, 0, 0, 0)');}ok('note title size',w.getComputedStyle(d.querySelector('#list .note-title')).fontSize==='15px');
 v('+ New').click();ok('dialog',$('folder-dialog').open);$('folder-name').value='Work';$('folder-save').click();await w8();
 ok('folder made + shown',shown()==='Work'&&!$('folder-dialog').open&&items().length===0);
 $('new-note').click();await w8();type('title','Meeting');type('body','agenda');ok('note in folder',!$('note-folder')&&items().length===1);
@@ -69,6 +70,7 @@ const ev=(t,o)=>{const e=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:
 items()[0].click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
 ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activeElement===$('search'));
 const c0=items().length;ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n',items().length===c0+1&&d.activeElement===$('title'));
+ev($('title'),{key:'N',code:'KeyN',altKey:true,shiftKey:true});ok('alt+shift+n',$('folder-dialog').open&&$('folder-dialog-title').textContent==='New folder'&&$('folder-name').value===''&&items().length===c0+1);$('folder-dialog').close();
 f.style.width='375px';await w8();ev($('title'),{key:'k',ctrlKey:true});ok('ctrl+k on narrow',d.activeElement===$('search')&&$('editor').hidden);f.style.width='1300px';await w8();
 localStorage['plain-notes:font']='code';await nav('/index.html?4');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('theme remembered, old font setting ignored',H().theme==='dark'&&w.getComputedStyle($('body')).fontFamily.includes('Google Sans Flex')&&items().length===2);
 localStorage['plain-notes:theme']='light';await w8(300);ok('theme syncs across tabs',H().theme==='light');

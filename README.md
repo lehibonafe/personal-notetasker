@@ -18,7 +18,7 @@ A plain, simple note-taking site. No account, no build step, no running costs.
 - Trash, with undo
 - Light and dark themes, switched with the sun/moon button
 - Set in Google Sans Flex
-- Shortcuts: Ctrl+K to search, Alt+N for a new note, Ctrl+B and Ctrl+I for bold and italic, Ctrl+Enter to tick a checklist item (⌘ instead of Ctrl on a Mac)
+- Shortcuts: Ctrl+K to search, Alt+N for a new note, Alt+Shift+N for a new folder, Ctrl+B and Ctrl+I for bold and italic, Ctrl+Enter to tick a checklist item (⌘ instead of Ctrl on a Mac)
 - Works on phones and computers
 
 ## Try it on your computer

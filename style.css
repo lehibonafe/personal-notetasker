@@ -257,10 +257,11 @@ mark, .found { border-radius: 2px; background: var(--found); color: var(--text);
   color: inherit;
   text-decoration: none;
 }
-#list a:hover, #list a[aria-current] { background: var(--selected); }
+#list a:hover { background: var(--selected); }
+#list a[aria-current] { background: var(--selected); }
 #list a:focus-visible { outline-offset: -3px; }
 #list .note-title, #list .note-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#list .note-title { font-weight: 700; }
+#list .note-title { font-weight: 700; font-size: 0.9375rem; }
 #list .note-preview, #list .note-meta { color: var(--muted); font-size: 0.875rem; }
 #list .note-meta { display: block; overflow-wrap: anywhere; }
 
@@ -560,7 +561,7 @@ dialog input, #task-dialog input, #task-dialog select { min-height: 2.25rem; }
 #folder-menu button, #colour-menu button, .tasks-views button, #title, .code-bar button + button { box-shadow: none; }
 .icon { width: 2.25rem; min-height: 2.25rem; border-radius: 6px; }
 .view, .add-folder { min-height: 2.25rem; border-radius: 6px; font-size: 0.875rem; }
-.view[aria-current] { font-weight: 600; background: var(--selected); }
+.view[aria-current] { font-weight: 600; }
 #views .folder-kebab, #views .folder-add { box-shadow: none; }
 
 /* Dropdown menu */
