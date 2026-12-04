@@ -174,10 +174,18 @@ mark, .found { border-radius: 2px; background: var(--found); color: var(--text);
 .view { padding-right: 2.5rem; }
 #views .folder-kebab { position: absolute; top: 0; bottom: 0; right: 0; display: grid; place-content: center; width: 2.25rem; min-height: 0; padding: 0; border-color: transparent; background: none; color: var(--muted); }
 #views .folder-kebab:hover { background: none; }
+/* The + sits where the count is, and takes its place while the folder is pointed at. */
+#views .folder-add { position: absolute; top: 0; bottom: 0; right: 2.25rem; display: grid; place-content: center; width: 2rem; min-height: 0; padding: 0; border-color: transparent; background: none; color: var(--muted); }
+#views .folder-add:hover, #views .folder-kebab:hover { color: var(--text); }
 #views .folder:hover > button:first-child { background: var(--selected); }
 /* Touch screens cannot hover, so there it always shows. */
 @media (hover: hover) {
-  .folder:not(:hover) > .folder-kebab:not(:focus-visible, [aria-expanded="true"]) { opacity: 0; }
+  .folder:not(:hover) > .folder-kebab:not(:focus-visible, [aria-expanded="true"]),
+  .folder:not(:hover, :has(:focus-visible)) > .folder-add { opacity: 0; }
+  .folder:is(:hover, :has(:focus-visible)) .count { visibility: hidden; }
+@media (hover: none) {
+  .folder .view { padding-right: 4.5rem; }
+}
 }
 #views .add-folder { color: var(--muted); }
 #views .add-folder:hover { color: var(--text); }

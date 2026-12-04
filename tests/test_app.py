@@ -108,6 +108,23 @@ class App(unittest.TestCase):
         self.assertIn("see Docs", self.page.js("return document.querySelector('#list').textContent"))
         self.assertTrue(self.page.js("return document.querySelector('.link-box').hidden"))
 
+    def test_new_note_straight_into_a_folder(self):
+        self.start("x")
+        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "Alpha" }, { id: "b", name: "Beta" }])""")
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html")
+        look = "return [...document.querySelectorAll('.folder-add')].map((b) => getComputedStyle(b).opacity)"
+        self.assertEqual(self.page.js(look), ["0", "0"], "hidden until the folder is pointed at")
+        self.page.move(*self.page.js("const r = document.querySelector('[data-key=b]').getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2]"))
+        self.assertEqual(self.page.js(look), ["0", "1"])
+        self.assertEqual(self.page.js("return document.querySelector('[data-key=\"add:b\"]').getAttribute('aria-label')"), "New note in Beta")
+        self.page.click("[data-key='add:b']")
+        self.assertTrue(self.page.js("return document.activeElement === document.querySelector('#title')"))
+        self.page.type("Plan")
+        stored = [json.loads(n) for n in self.page.js(STORED)]
+        self.assertEqual([n["folderId"] for n in stored if n["title"] == "Plan"], ["b"])
+        self.assertEqual(self.page.js("return document.querySelector('.view[aria-expanded=true]').dataset.key"), "b", "the folder opens to show it")
+
     def test_no_done_button(self):
         self.start("`a`")
         self.assertEqual(self.page.js("return document.querySelectorAll('#done, #view, #body textarea').length"), 0)

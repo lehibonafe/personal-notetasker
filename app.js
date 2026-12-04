@@ -211,6 +211,7 @@ function refill(container, children) {
 
 /* ---------- Rendering ---------- */
 
+const PLUS_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const KEBAB_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.75"/><circle cx="10" cy="10" r="1.75"/><circle cx="10" cy="16" r="1.75"/></svg>';
 
 const FOLDER_ICON = (path) =>
@@ -251,8 +252,14 @@ function renderViews() {
     kebab.setAttribute("aria-expanded", "false");
     kebab.innerHTML = KEBAB_ICON;
     kebab.onclick = () => (menuFor?.kebab === kebab ? closeFolderMenu() : openFolderMenu(folder, kebab));
+    const add = el("button", "folder-add");
+    add.type = "button";
+    add.dataset.key = "add:" + id;
+    label(add, `New note in ${name}`);
+    add.innerHTML = PLUS_ICON;
+    add.onclick = () => createNote(id);
     const row = el("div", "folder");
-    row.append(button, kebab);
+    row.append(button, add, kebab);
     return row;
   });
 
@@ -411,8 +418,13 @@ function closeNote() {
 
 /* ---------- Notes ---------- */
 
-function createNote() {
+// In the given folder, or else in the open one.
+function createNote(folderId) {
   const now = Date.now();
+  if (folders.some((f) => f.id === folderId)) {
+    view = folderId;
+    query = "";
+  }
   const inFolder = !query.trim() && folders.some((f) => f.id === view);
   const note = {
     id: newId(), title: "", body: "", folderId: inFolder ? view : null,
@@ -1184,7 +1196,7 @@ function createAppSync() {
 
 /* ---------- Events ---------- */
 
-$("new-note").onclick = createNote;
+$("new-note").onclick = () => createNote();
 $("search").oninput = () => {
   query = $("search").value;
   renderViews();
