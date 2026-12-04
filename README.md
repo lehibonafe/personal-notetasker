@@ -30,6 +30,9 @@ so the two ways do not share them.
 
 ## Put it online for free
 
+Step by step, with the sign-in side and what to do when it goes wrong:
+[docs/deploy.md](docs/deploy.md). The short version:
+
 **Netlify (easiest, no code)**
 
 1. Create a free account at https://app.netlify.com
