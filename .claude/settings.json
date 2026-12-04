@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
-    "caveman@anthropic-plugin-directory": true
+    "caveman@anthropic-plugin-directory": true,
+    "skills-for-real-engineers@anthropic-plugin-directory": true
   }
 }
