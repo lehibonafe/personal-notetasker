@@ -414,11 +414,32 @@ class Sync(unittest.TestCase):
         self.synced("return document.querySelectorAll('.task').length === 2")
         self.assertEqual(sorted(json.loads(r["data"])["text"] for r in self.cloud.rows.values()), ["Mine", "Theirs"])
 
+    def shown(self):
+        return self.page.js("""const seen = (s) => Boolean(document.querySelector(s)?.offsetParent || document.querySelector(s)?.getClientRects().length);
+            return { login: seen("#login"), notes: seen(".app"), header: seen(".brand") }""")
+
+    def test_sign_in_screen_comes_first(self):
+        self.new_device(note("a", "Private"))
+        self.assertEqual(self.shown(), {"login": True, "notes": False, "header": False})
+        self.assertEqual(self.page.js("return document.documentElement.dataset.locked"), "", "covered before the app's scripts run")
+        self.sign_in()
+        self.assertEqual(self.shown(), {"login": False, "notes": True, "header": True})
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html")
+        self.synced()
+        self.assertEqual(self.shown(), {"login": False, "notes": True, "header": True}, "stays signed in after a reload")
+        self.page.click("#account")
+        self.page.click("#sign-out")
+        self.page.wait("return document.querySelector('#login').getClientRects().length > 0")
+        self.assertEqual(self.shown(), {"login": True, "notes": False, "header": False})
+
     def test_without_settings_nothing_changes(self):
-        Handler.stand_in = None
+        empty = lambda request: request.path.startswith("/config.js") and (self.cloud.answer(request, 200, 'const SYNC = { url: "", key: "" };', "text/javascript") or True)
+        Handler.stand_in = empty
         self.page.open("/tests/blank.html")
         self.page.open("/index.html")
         self.assertEqual(self.page.js("return [document.querySelector('#sign-in').hidden, document.querySelector('#account').hidden]"), [True, True])
+        self.assertEqual(self.shown(), {"login": False, "notes": True, "header": True})
 
 
 class Files(Sync):

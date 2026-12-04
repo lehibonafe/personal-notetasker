@@ -62,6 +62,9 @@ Photos, files and drawings come along too.
 Off until you fill in `config.js`. It uses a free Supabase project of your own:
 follow [docs/sign-in-setup.md](docs/sign-in-setup.md).
 
+Once it is on, the site opens on a "Sign in with Google" screen, and notes and tasks
+appear only after you sign in. Signing out brings the screen back.
+
 ## Where your notes are kept
 
 Notes are kept in the browser you write them in. Without sign-in, nothing is sent

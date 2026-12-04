@@ -14,13 +14,29 @@
       try { theme = localStorage.getItem("plain-notes:theme"); } catch { /* storage blocked */ }
       if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = theme;
+      // Covered by the sign-in screen until app.js knows whether sign-in is set up, so notes never flash.
+      let session = null;
+      try { session = localStorage.getItem("plain-notes:session"); } catch { /* storage blocked */ }
+      if (!session) document.documentElement.dataset.locked = "";
     })();
   </script>
   <link rel="preload" href="fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <p id="problem" class="problem" role="alert" hidden></p>
+
+  <section id="login" class="login" aria-labelledby="login-title">
+    <div class="login-card">
+      <svg class="login-logo" viewBox="0 0 32 32" width="48" height="48" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="3" fill="currentColor"/><path d="M10 11h12M10 16h12M10 21h7" stroke="var(--page)" stroke-width="2" stroke-linecap="round"/></svg>
+      <h1 id="login-title">Notes</h1>
+      <p class="quiet">Your notes and tasks, on every device.</p>
+      <button id="sign-in" class="primary" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 10l3.7-2.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg>
+        Sign in with Google
+      </button>
+    </div>
+  </section>
 
   <header class="brand">
     <h1>Notes</h1>
@@ -28,7 +44,6 @@
       <a id="notes-tab" href="#">Notes</a>
       <a id="tasks-tab" href="#tasks">Tasks <span id="tasks-count" class="count"></span></a>
     </nav>
-    <button id="sign-in" type="button" title="Sign in with Google to sync your notes" hidden>Sign in</button>
     <button id="account" class="icon" type="button" hidden>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
     </button>
@@ -204,9 +219,9 @@
   <script src="code-text.js?v=4"></script>
   <script src="editor.js?v=5"></script>
   <script src="draw.js?v=2"></script>
-  <script src="config.js?v=2"></script>
+  <script src="config.js?v=3"></script>
   <script src="sync.js?v=3"></script>
   <script src="tasks.js?v=7"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -1146,6 +1146,7 @@ function keepBothNotes(key, mineText, theirsText) {
 }
 
 function showSync({ email, state, text }) {
+  lock(state === "out");
   $("sign-in").hidden = state !== "out";
   $("account").hidden = state === "out";
   $("account").dataset.state = state;
@@ -1153,6 +1154,13 @@ function showSync({ email, state, text }) {
   $("account-email").textContent = email;
   $("account-text").textContent = text;
   if (state === "out") $("account-dialog").close();
+}
+
+// The sign-in screen covers everything while signed out.
+function lock(locked) {
+  if (locked) document.documentElement.dataset.locked = "";
+  else delete document.documentElement.dataset.locked;
+  if (locked) document.querySelector("dialog[open]")?.close();
 }
 
 function createAppSync() {
@@ -1357,5 +1365,6 @@ load();
 eraseLoose();
 if (!noteEditor) showProblem("The editor could not load, so notes cannot be opened or changed. Reload the page. Your notes are safe.");
 sync = createAppSync();
-sync?.start();
+if (sync) sync.start();
+else lock(false); // sign-in is not set up: notes stay in this browser, open to whoever uses it
 followAddress();

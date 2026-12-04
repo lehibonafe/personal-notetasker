@@ -41,6 +41,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if Handler.stand_in and Handler.stand_in(self):
             return
+        if path == "/config.js":  # the tests never use the real Supabase project
+            body = b'const SYNC = { url: "", key: "" };'
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path in self.blocked:
             self.send_error(404)
         else:
