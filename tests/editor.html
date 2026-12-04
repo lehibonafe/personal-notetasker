@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<title>The editor on its own, for tests</title>
+<link rel="stylesheet" href="/style.css">
+<body style="display: block; padding: 20px">
+<p><button id="other">Other</button> <textarea id="target"></textarea></p>
+<div id="body" style="height: 500px; width: 700px"></div>
+<script src="/vendor/prosemirror.js"></script>
+<script src="/code-text.js"></script>
+<script src="/editor.js"></script>
+<script>
+  window.changes = [];
+  window.takePaste = false;
+  window.editor = createEditor(document.getElementById("body"), {
+    placeholder: "Start writing",
+    onChange: (text) => changes.push(text),
+    onPaste: () => takePaste,
+    drawFile(id, dom) {
+      dom.textContent = id;
+      return () => {};
+    },
+    openFile: (id) => { window.opened = id; },
+    fileName: (id) => `${id}.png`,
+    copyText: (text) => navigator.clipboard.writeText(text).then(() => true, () => false),
+  });
+</script>

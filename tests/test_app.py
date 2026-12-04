@@ -1,0 +1,372 @@
+import json
+import shutil
+import unittest
+
+from firefox import BACKSPACE, CTRL, DOWN, END, ENTER, ESCAPE, HOME, RIGHT, ROOT, Handler, shared_page
+
+CHECKS = 88
+STORED = """return Object.keys(localStorage).filter((k) => k.startsWith("plain-notes:note:")).map((k) => localStorage[k])"""
+
+
+class App(unittest.TestCase):
+    def setUp(self):
+        self.page = shared_page()
+
+    def start(self, *bodies, deleted=False):
+        """Opens the app with these notes (n0, n1, ...) and shows the first."""
+        self.page.open("/tests/blank.html")
+        self.page.js("""localStorage.clear(); arguments[0].forEach((body, i) => {
+            localStorage["plain-notes:note:n" + i] = JSON.stringify({ id: "n" + i, title: "T" + i, body, folderId: null,
+              pinned: false, created: 1, updated: 1, deleted: arguments[1], files: [] }); })""", bodies, deleted)
+        self.page.open("/index.html" + ("#n0" if bodies else ""))
+
+    def bodies(self):
+        return [json.loads(note)["body"] for note in self.page.js(STORED)]
+
+    def test_app_checks(self):
+        self.page.open("/tests/app-checks.html")
+        self.page.wait("return Boolean(window.report)", 60)
+        report = self.page.js("return window.report")
+        self.assertEqual([line for line in report if line.startswith("FAIL")], [])
+        self.assertEqual(sum(line.startswith("PASS") for line in report), CHECKS)
+
+    def test_enter_formats_and_saves(self):
+        self.start()
+        self.page.click("#new-note")
+        self.page.type("Title" + ENTER + "`a`" + ENTER)
+        self.assertEqual(self.page.js("return document.querySelector('#body .code-inline')?.textContent"), "a")
+        self.assertEqual(self.bodies(), ["`a`\n"])
+
+    def test_headings_and_lists_in_the_app(self):
+        self.start()
+        self.page.click("#new-note")
+        self.page.type(ENTER + "# Plan" + ENTER + "- milk" + ENTER + "eggs")
+        self.assertEqual(self.bodies(), ["# Plan\n- milk\n- eggs"])
+        self.assertIn("Planmilk eggs", self.page.js("return document.querySelector('#list').textContent"))
+
+    def test_kebab_shows_only_on_its_folder(self):
+        self.start()
+        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "A" }, { id: "b", name: "B" }])""")
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html")
+        look = """return [...document.querySelectorAll(".folder-kebab")].map((k) => getComputedStyle(k).opacity)"""
+        at = lambda selector: self.page.js("""const r = document.querySelector(arguments[0]).getBoundingClientRect();
+            return [r.x + r.width / 2, r.y + r.height / 2]""", selector)
+        self.page.move(*at("#search"))
+        self.assertEqual(self.page.js(look), ["0", "0"])
+        self.page.move(*at("[data-key=a]"))
+        self.assertEqual(self.page.js(look), ["1", "0"])
+        self.page.move(*at("[data-key='kebab:a']"))
+        self.assertEqual(self.page.js(look), ["1", "0"])
+        self.assertEqual(self.page.js("return getComputedStyle(document.querySelector('.folder-kebab')).backgroundColor"), "rgba(0, 0, 0, 0)")
+        self.page.click("[data-key='kebab:a']")
+        self.page.move(*at("#search"))
+        self.assertEqual(self.page.js(look), ["1", "0"], "stays while its menu is open")
+        self.page.press("\ue004")  # Tab: closes the menu and moves on from the kebab
+        self.page.js("document.querySelector(\"[data-key='kebab:b']\").focus({ focusVisible: true })")
+        self.assertEqual(self.page.js(look), ["0", "1"], "keyboard focus shows it")
+
+    def test_search_highlights_words(self):
+        body = "start " + "filler " * 60 + "then Deploy it with `deploy now` (a.b)\n```\nkubectl deploy\n```"
+        self.start(body, "other")
+        marks = lambda where: self.page.js("return [...document.querySelectorAll(arguments[0])].map((m) => m.textContent)", where)
+        search = lambda text: self.page.js("""const s = document.querySelector("#search"); s.value = arguments[0];
+            s.dispatchEvent(new Event("input"))""", text)
+        search("deploy T0")
+        self.assertEqual(marks("#list .note-title mark"), ["T0"])
+        self.assertEqual(marks("#list .note-preview mark"), ["Deploy", "deploy", "deploy"], "the preview moves to the words")
+        self.assertEqual(marks("#body .found"), ["Deploy", "deploy", "deploy"])
+        search("a.b <")
+        self.assertEqual(marks("#list mark, #body .found"), ["a.b"], "taken literally, and only in the open note")
+        search("a.b")
+        self.assertEqual(marks("#body .found"), ["a.b"])
+        self.page.click("#body p")
+        self.page.type("a.b ")
+        self.assertEqual(marks("#body .found"), ["a.b", "a.b"], "keeps up with typing")
+        search("")
+        self.assertEqual(marks("#list mark, #body .found"), [])
+        self.assertIn(body, [text.replace("a.b ", "", 1).rstrip("\n") for text in self.bodies()], "highlights are never saved")
+
+    def test_search_shows_matching_file_name(self):
+        self.start("text")
+        self.page.js("""const k = "plain-notes:note:n0", n = JSON.parse(localStorage[k]);
+            n.files = [{ id: "f", name: "Budget.pdf", type: "", size: 1 }]; localStorage[k] = JSON.stringify(n)""")
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html")
+        self.page.click("#search")
+        self.page.type("budget")
+        self.assertEqual(self.page.js("return document.querySelector('#list .note-meta mark')?.textContent"), "Budget")
+
+    def test_link_name_goes_to_its_own_note(self):
+        self.start("see https://a.b", "two")
+        self.page.click("#body .link")
+        self.page.click(".link-box input")
+        self.page.type("Docs")
+        self.page.click("#list a[href='#n1']")
+        self.page.wait("return document.querySelector('#body').textContent === 'two'")
+        self.assertEqual(sorted(self.bodies()), ["see [Docs](https://a.b)", "two"])
+        self.assertIn("see Docs", self.page.js("return document.querySelector('#list').textContent"))
+        self.assertTrue(self.page.js("return document.querySelector('.link-box').hidden"))
+
+    def test_no_done_button(self):
+        self.start("`a`")
+        self.assertEqual(self.page.js("return document.querySelectorAll('#done, #view, #body textarea').length"), 0)
+
+    def test_other_tab_updates_open_note(self):
+        self.start("old")
+        self.page.js("""const frame = document.createElement("iframe"); frame.src = "/tests/blank.html"; document.body.append(frame);
+            frame.onload = () => { const s = frame.contentWindow.localStorage, k = "plain-notes:note:n0";
+              s[k] = JSON.stringify({ ...JSON.parse(s[k]), body: "new `x`" }); }""")
+        self.page.wait("return document.querySelector('#body').textContent.includes('new x')")
+
+    def test_trash_is_read_only_and_copies(self):
+        self.start("```\na\n```", deleted=True)
+        self.page.click("#body pre")
+        self.page.type("X")
+        self.assertEqual(self.bodies(), ["```\na\n```"])
+        self.page.click("#body .code-bar button")
+        self.page.wait("return document.querySelector('#body .code-bar button').textContent === 'Copied'")
+
+    def paste_image(self):
+        self.page.js("""const canvas = document.createElement("canvas"); canvas.width = 300; canvas.height = 120;
+            const c = canvas.getContext("2d"); c.fillStyle = "teal"; c.fillRect(0, 0, 300, 120);
+            canvas.toBlob((blob) => {
+              const e = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: new DataTransfer() });
+              e.clipboardData.items.add(new File([blob], "image.png", { type: "image/png" }));
+              document.querySelector("#body [role=textbox]").dispatchEvent(e); });""")
+        self.page.wait("return document.querySelector('#body .file img')?.naturalWidth === 300")
+
+    def files(self):
+        return [file["name"] for note in self.page.js(STORED) for file in json.loads(note)["files"]]
+
+    def test_pasted_image_goes_in_the_text(self):
+        self.start("one two")
+        self.page.click("#body p", 1, 8)
+        self.page.press(HOME)
+        self.page.type(RIGHT * 4)
+        self.paste_image()
+        self.page.type("x")
+        body, = self.bodies()
+        self.assertRegex(body, r"^one \n\{file:[a-z0-9]+\}\nxtwo$")
+        self.assertEqual(self.files(), ["image.png"])
+        # It is still there after a reload, with the text around it.
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html#n0")
+        self.page.wait("return document.querySelector('#body .file img')?.naturalWidth === 300")
+        self.assertNotIn("{file", self.page.js("return document.querySelector('#list').textContent"))
+
+    def test_image_is_removed_by_backspace_and_undone(self):
+        self.start("one")
+        self.page.click("#body p", 1, 8)
+        self.page.press(END)
+        self.paste_image()
+        body, = self.bodies()
+        self.page.type(BACKSPACE * 2)
+        self.page.wait("return !document.querySelector('#body .file')")
+        self.assertEqual(self.files(), [])
+        for _ in range(3):
+            self.page.press(CTRL, "z")
+            if self.bodies() == [body]:
+                break
+        self.assertEqual((self.bodies(), self.files()), ([body], ["image.png"]))
+        self.page.wait("return document.querySelector('#body .file img')?.naturalWidth === 300")
+
+    def test_image_is_cut_to_another_note(self):
+        self.start("", "two")
+        self.page.click("#body p", 1, 8)
+        self.paste_image()
+        self.page.press(CTRL, "a")
+        self.page.press(CTRL, "x")
+        self.page.click("#list a[href='#n1']")
+        self.page.wait("return document.querySelector('#body').textContent === 'two'")
+        self.page.click("#body p", 1, 8)
+        self.page.press(CTRL, "v")
+        self.page.wait("return document.querySelector('#body .file img')?.naturalWidth === 300")
+        self.assertEqual(self.files(), ["image.png"])
+
+    def test_files_of_older_notes_show_after_the_text(self):
+        self.start("text")
+        self.page.js("""const k = "plain-notes:note:n0", n = JSON.parse(localStorage[k]);
+            n.files = [{ id: "f", name: "Budget.pdf", type: "", size: 1 }]; localStorage[k] = JSON.stringify(n)""")
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html#n0")
+        self.assertEqual(self.page.js("return [...document.querySelectorAll('#body p')].map((p) => p.textContent)"), ["text", "Budget.pdf1 B"])
+        self.assertEqual(self.bodies(), ["text"], "only looking changes nothing")
+        self.page.click("#body p", 1, 8)
+        self.page.type("a")
+        self.assertIn("\n{file:f}", self.bodies()[0])
+        self.assertEqual(self.files(), ["Budget.pdf"])
+
+    def test_opening_old_notes_does_not_rewrite_them(self):
+        self.start("``a``\n```x```", "- b")
+        before = self.page.js(STORED)
+        self.page.click("#body")
+        for note in ("n1", "n0"):
+            self.page.click(f"#list a[href='#{note}']")
+            self.page.wait(f"return location.hash === '#{note}'")
+        self.page.click("#search")
+        self.assertEqual(self.page.js(STORED), before)
+
+    def test_switching_notes_keeps_each_text(self):
+        self.start("one", "two")
+        self.page.click("#body p")
+        self.page.type("`x`")
+        self.page.click("#list a[href='#n1']")
+        self.page.wait("return document.querySelector('#body').textContent === 'two'")
+        texts = sorted(self.bodies())
+        self.assertEqual(len(texts[0]), 6)
+        self.assertEqual(texts[1], "two")
+
+    def test_editor_missing(self):
+        Handler.blocked = {"/vendor/prosemirror.js"}
+        try:
+            self.start("keep `me`")
+            self.assertIn("editor could not load", self.page.js("return document.querySelector('#problem').textContent"))
+            self.assertFalse(self.page.js("return document.querySelector('#problem').hidden"))
+            self.page.click("#title")
+            self.page.type("X")
+            self.assertEqual(self.bodies(), ["keep `me`"])
+        finally:
+            Handler.blocked = set()
+
+    def test_opens_from_disk(self):
+        copy = self.page.folder / "app"
+        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".*", "tests", "docs"))
+        self.page.open(f"file://{copy}/index.html")
+        self.page.click("#new-note")
+        self.page.type(ENTER + "`a`" + ENTER)
+        self.assertEqual(self.page.js("return document.querySelector('#body .code-inline')?.textContent"), "a")
+
+    def test_colour_menu(self):
+        self.start("one two")
+        self.page.click("#body p", 5, 10)
+        self.page.press(CTRL, "a")
+        self.page.click("#colour")
+        self.assertEqual(self.page.js("return document.querySelector('#colour-menu [aria-checked=true]').textContent"), "No colour")
+        self.page.click("#colour-menu [data-colour=red]")
+        self.assertEqual(self.bodies(), ["{red}one two{/red}"])
+        self.assertIn("one two", self.page.js("return document.querySelector('#list').textContent"))
+        self.assertTrue(self.page.js("return document.querySelector('#colour-menu').hidden && document.activeElement.classList.contains('ProseMirror')"))
+        # With the keyboard.
+        self.page.js("document.getElementById('colour').focus()")
+        self.page.type(ENTER)
+        self.assertEqual(self.page.js("return document.activeElement.dataset.colour"), "red")
+        self.page.type(DOWN + ENTER)
+        self.assertEqual(self.bodies(), ["{orange}one two{/orange}"])
+        # Escape closes it, and the colour's name is not found by search.
+        self.page.click("#colour")
+        self.page.type(ESCAPE)
+        self.assertTrue(self.page.js("return document.querySelector('#colour-menu').hidden"))
+        self.page.click("#search")
+        self.page.type("orange")
+        self.assertEqual(self.page.js("return document.querySelectorAll('#list li').length"), 0)
+
+    def test_no_colour_button_in_trash(self):
+        self.start("one", deleted=True)
+        self.assertTrue(self.page.js("return document.querySelector('#colour').hidden"))
+
+    def test_folders_drop_down(self):
+        self.start("one", "two")
+        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "A" }, { id: "b", name: "B" }]);
+            const n = JSON.parse(localStorage["plain-notes:note:n1"]); n.folderId = "a"; localStorage["plain-notes:note:n1"] = JSON.stringify(n)""")
+        self.page.open("/tests/blank.html")
+        self.page.open("/index.html")
+        look = """const open = document.querySelector("#views [aria-expanded=true].view"), pane = document.querySelector("#list-pane");
+            return [open?.dataset.key ?? null, pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent),
+              pane.previousElementSibling.textContent]"""
+        self.assertEqual(self.page.js(look), ["all", ["T0", "T1"], "All notes2"])
+        icon = "return document.querySelector('[data-key=a] .folder-icon').innerHTML"
+        closed = self.page.js(icon)
+        self.page.click("[data-key=a]")
+        self.assertEqual(self.page.js(look), ["a", ["T1"], "A1"])
+        self.assertNotEqual(self.page.js(icon), closed)
+        self.page.click("[data-key=a]")
+        self.assertEqual(self.page.js(look)[:2], [None, None])
+        self.assertEqual(self.page.js(icon), closed)
+        self.page.click("#search")
+        self.page.type("T")
+        self.assertEqual(self.page.js(look)[:2], [None, ["T0", "T1"]])
+        self.page.click("[data-key=a]")
+        self.assertEqual(self.page.js(look), ["a", ["T1"], "A1"])
+        self.page.click("[data-key=a]")
+        self.page.click("#new-note")  # goes into the folder, and opens it
+        self.page.type("New")
+        self.assertEqual(self.page.js(look), ["a", ["New", "T1"], "A2"])
+
+
+class Backup(unittest.TestCase):
+    def setUp(self):
+        self.page = shared_page()
+
+    def open_app(self):
+        self.page.open("/index.html")
+        self.page.js("""window.downloads = []; const make = URL.createObjectURL;
+            URL.createObjectURL = (blob) => { downloads.push(blob); return make.call(URL, blob); };
+            HTMLAnchorElement.prototype.click = function () { if (!this.download) location.href = this.href; else window.lastName = this.download; };""")
+
+    def wipe(self):
+        self.page.open("/tests/blank.html")
+        self.page.js("""localStorage.clear(); window.wiped = false; const q = indexedDB.deleteDatabase("plain-notes");
+            q.onsuccess = q.onerror = q.onblocked = () => { window.wiped = true; };""")
+        self.page.wait("return window.wiped")
+
+    def make_backup(self):
+        self.page.click("#backup")
+        self.page.click("#backup-download")
+        self.page.wait("return downloads.length === 1")
+        self.page.js("""window.saved = null; const r = new FileReader(); r.onload = () => { window.saved = r.result; }; r.readAsDataURL(downloads[0])""")
+        return self.page.wait("return window.saved")
+
+    def restore(self, data_url):
+        self.page.click("#backup")
+        self.page.js("""fetch(arguments[0]).then((r) => r.blob()).then((blob) => {
+            const input = document.querySelector("#backup-input"), data = new DataTransfer();
+            data.items.add(new File([blob], "notes-backup.notesbackup")); input.files = data.files;
+            input.dispatchEvent(new Event("change")); })""", data_url)
+
+    def test_everything_comes_back_in_an_empty_browser(self):
+        self.wipe()
+        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "f", name: "Work" }]);
+            localStorage["plain-notes:task:t"] = JSON.stringify({ id: "t", text: "Pay", created: 1, updated: 1 });
+            localStorage["plain-notes:note:n"] = JSON.stringify({ id: "n", title: "Trip", body: "map {file:img1}", folderId: "f", pinned: true,
+              created: 1, updated: 1, deleted: false, files: [{ id: "img1", name: "map.png", type: "image/png", size: 3 }] });
+            localStorage["plain-notes:note:gone"] = JSON.stringify({ id: "gone", title: "Old", body: "", folderId: null, pinned: false,
+              created: 1, updated: 1, deleted: true, files: [] });
+            window.put = false; const q = indexedDB.open("plain-notes", 1); q.onupgradeneeded = () => q.result.createObjectStore("files");
+            q.onsuccess = () => { const t = q.result.transaction("files", "readwrite"); t.objectStore("files").put(new Blob(["PNG"], { type: "image/png" }), "img1");
+              t.oncomplete = () => { q.result.close(); window.put = true; }; };""")
+        self.page.wait("return window.put")
+        self.open_app()
+        backup = self.make_backup()
+        self.assertRegex(self.page.js("return window.lastName"), r"^notes-backup-\d{4}-\d\d-\d\d\.notesbackup$")
+        self.assertIn("Last downloaded", self.page.js("return document.querySelector('#backup-when').textContent"))
+
+        self.wipe()
+        self.open_app()
+        self.restore(backup)
+        self.page.wait("return !document.querySelector('#backup-dialog').open")
+        self.assertEqual(self.page.js("return document.querySelector('#toast-text').textContent"), "Restored 2 notes, 1 task.")
+        self.assertEqual(sorted(json.loads(n)["title"] for n in self.page.js(STORED)), ["Old", "Trip"])
+        self.assertEqual(json.loads(self.page.js("return localStorage['plain-notes:folders']")), [{"id": "f", "name": "Work"}])
+        self.assertTrue(self.page.js("return Boolean(localStorage['plain-notes:task:t'])"))
+        self.page.js("location.hash = 'n'")
+        self.page.wait("return document.querySelector('#body .file')?.title === 'map.png'")
+        self.page.js("""window.back = null; window.eval("readFile")("img1").then((b) => b.text()).then((t) => { window.back = t; })""")
+        self.assertEqual(self.page.wait("return window.back"), "PNG")
+
+        # Again: nothing new. Then a note changed here: the backup's comes back beside it.
+        self.restore(backup)
+        self.page.wait("return document.querySelector('#backup-when').textContent === 'Restoring…' || !document.querySelector('#backup-dialog').open")
+        self.page.wait("return document.querySelector('#toast-text').textContent === 'Everything in the backup is already here.'")
+        self.page.click("#body p")
+        self.page.type("!")
+        self.restore(backup)
+        self.page.wait("return document.querySelector('#toast-text').textContent === 'Restored 1 copy of a changed note.'")
+        self.assertEqual(sorted(json.loads(n)["title"] for n in self.page.js(STORED)), ["Old", "Trip", "Trip (from backup)"])
+
+    def test_other_files_are_refused(self):
+        self.wipe()
+        self.open_app()
+        self.restore("data:text/plain,hello")
+        self.page.wait("return document.querySelector('#backup-when').textContent === 'That is not a backup from this app.'")
+        self.assertEqual(self.page.js(STORED), [])

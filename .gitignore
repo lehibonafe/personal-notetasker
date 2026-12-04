@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+
+# Test leftovers
+tests/screenshots/
+*.png
+
+# Editor and OS
+.DS_Store
+*.swp

@@ -1,0 +1,101 @@
+<!DOCTYPE html><meta charset="utf-8"><body><iframe id=f style="width:1300px;height:800px"></iframe><script>
+const out=[];const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);const w8=(t=80)=>new Promise(r=>setTimeout(r,t));
+const f=document.getElementById('f');const nav=(u)=>new Promise(r=>{f.onload=r;f.src=u});
+(async()=>{try{
+localStorage.clear();await new Promise(r=>{const q=indexedDB.deleteDatabase('plain-notes');q.onsuccess=q.onerror=r});await nav('/index.html?1');let w=f.contentWindow,d=w.document;const $=i=>d.getElementById(i);
+w.addEventListener('error',e=>ok('no js error '+e.message,false));w.confirm=()=>true;
+const type=(i,v)=>{if(i==='body'){const e=w.eval('noteEditor').view;e.dispatch(e.state.tr.replaceWith(0,e.state.doc.content.size,w.toDoc(v).content));return}$(i).value=v;$(i).dispatchEvent(new w.Event('input'))};
+const items=()=>[...d.querySelectorAll('#list a')];const v=n=>[...d.querySelectorAll('#views button')].find(b=>(b.getAttribute('aria-label')||b.textContent).startsWith(n));
+const shown=()=>d.querySelector('.list-pane').getAttribute('aria-label'),kb=n=>v('Options for '+n);
+const stored=()=>Object.keys(localStorage).filter(k=>k.includes('note:')).length;
+ok('empty start',items().length===0&&!$('no-note').hidden);
+$('new-note').click();await w8();ok('editor opens, title focused',!$('editor').hidden&&d.activeElement===$('title'));ok('blank not stored',stored()===0);
+$('new-note').click();await w8();ok('blank discarded',items().length===1);
+type('title','Shopping <b>x</b>');type('body','milk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));
+v('+ New').click();ok('dialog',$('folder-dialog').open);$('folder-name').value='Work';$('folder-save').click();await w8();
+ok('folder made + shown',shown()==='Work'&&!$('folder-dialog').open&&items().length===0);
+$('new-note').click();await w8();type('title','Meeting');type('body','agenda');ok('note in folder',!$('note-folder')&&items().length===1);
+ok('no No-folder item',!v('No folder')&&!!v('Trash'));ok('trash has icon and name, at the bottom of the sidebar',!!v('Trash').querySelector('svg')&&v('Trash').textContent==='Trash0'&&$('views').lastChild===v('Trash')&&w.innerHeight-v('Trash').getBoundingClientRect().bottom<30);v('All').click();ok('all has 2',items().length===2&&items()[0].textContent.includes('Meeting'));
+items()[1].click();await w8();ok('open by click',$('title').value.startsWith('Shopping'));ok('pin label',$('pin').title==='Pin note');$('pin').click();ok('pin first',items()[0].textContent.includes('Pinned'));ok('unpin label',$('pin').getAttribute('aria-label')==='Unpin note'&&$('pin').classList.contains('on'));
+type('search','agenda');ok('search',items().length===1);type('search','zzz');ok('search none',!$('list-empty').hidden);type('search','');
+$('trash').click();await w8();ok('trashed',items().length===1&&$('editor').hidden&&!$('toast').hidden);$('toast-undo').click();ok('undo',items().length===2);
+items()[0].click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash readonly',!w.eval('noteEditor').view.editable&&!$('restore').hidden&&$('pin').hidden);
+$('restore').click();ok('restored',items().length===0);
+v('All').click();let a=[];const C=w.URL.createObjectURL;w.URL.createObjectURL=b=>{a.push(b);return C.call(w.URL,b)};{const K0=w.HTMLElement.prototype.click;w.HTMLAnchorElement.prototype.click=function(){if(!this.download)K0.call(this)}};
+
+const until=async(fn,t=4000)=>{for(const e=Date.now()+t;Date.now()<e;){if(await fn())return true;await w8(30)}return false};
+const keys=()=>new Promise((r,j)=>{const q=indexedDB.open('plain-notes');q.onsuccess=()=>{const g=q.result.transaction('files').objectStore('files').getAllKeys();g.onsuccess=()=>{q.result.close();r(g.result)}};q.onerror=j});
+const png=await new Promise(r=>{const c=document.createElement('canvas');c.width=60;c.height=40;c.getContext('2d').fillRect(5,5,30,20);c.toBlob(r)});
+const att=async fs=>{w.addFiles(fs.map(([b,n,t])=>new w.File([b],n,{type:t})))};
+const tiles=()=>[...d.querySelectorAll('#body .file')];const drop1=t=>{const e=w.eval('noteEditor').view,p=e.posAtDOM(t,0);e.dispatch(e.state.tr.delete(p,p+1))};const press=t=>{const b=t.getBoundingClientRect(),o={bubbles:true,cancelable:true,button:0,detail:1,clientX:b.x+b.width/2,clientY:b.y+b.height/2};for(const k of ['mousedown','mouseup','click'])t.dispatchEvent(new w.MouseEvent(k,o))};
+
+{$('new-note').click();await w8();const src='Run `npm ci` or ``npm test`` first.\n```js\nconst a = `x${1}`;\n  if (a < 2) {}\n```\nafter <b>it</b>\n```one\nliner```\n```quick```\nopen ``` end';
+const B=$('body'),blk=()=>[...B.querySelectorAll('pre code')].map(x=>x.textContent),inl=()=>[...B.querySelectorAll('.code-inline')].map(x=>x.textContent);
+type('body',src);ok('inline code',JSON.stringify(inl())==='["npm ci","npm test"]');
+ok('blocks',JSON.stringify(blk())===JSON.stringify(['const a = `x${1}`;\n  if (a < 2) {}','liner','quick'])&&B.querySelector('.code-bar span').textContent==='js');
+ok('rest literal, no html',B.textContent.includes('open ``` end')&&B.textContent.includes('after <b>it</b>')&&!B.querySelector('b'));
+ok('list has no backticks',items().some(x=>x.textContent.includes('Run npm ci or npm test first.')));
+$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash shows code',blk().length===3);$('delete-forever').click();await w8();v('All').click();}
+$('new-note').click();await w8();await att([[png,'trip ü.png','image/png'],['<svg xmlns="http://www.w3.org/2000/svg"><script>parent.hacked=1<\/script></svg>','x.svg','image/svg+xml'],['hello file','notes.txt','text/plain']]);
+ok('files added',await until(()=>tiles().length===3&&d.querySelector('#body .file img')));
+ok('photo shows, svg+txt do not',d.querySelectorAll('#body .file img').length===1&&tiles()[2].textContent.includes('10 B'));
+ok('titled by file, count in list',items().some(x=>x.textContent.includes('trip ü.png')&&x.textContent.includes('3 files')));
+type('search','notes.txt');ok('search by file name',items().length===1);type('search','');
+press(tiles()[0]);ok('photo viewer',await until(()=>$('photo-dialog').open&&$('photo').naturalWidth===60));$('photo-close').click();
+a=[];press(tiles()[2]);ok('file downloads intact',await until(()=>a.length)&&await a[0].text()==='hello file'&&!$('photo-dialog').open);
+drop1(tiles()[1]);await w8();ok('removed file leaves note, kept for undo',tiles().length===2&&(await keys()).length===3&&items().some(x=>x.textContent.includes('2 files')));
+const big=new w.File([],'big.bin');Object.defineProperty(big,'size',{value:2e8});await w.addFiles([big]);ok('too big refused',tiles().length===2&&$('toast-text').textContent.includes('100 MB'));
+const pe=new w.ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:new w.DataTransfer()});pe.clipboardData.items.add(new w.File([png],'image.png',{type:'image/png'}));$('body').dispatchEvent(pe);ok('paste image',pe.defaultPrevented&&await until(()=>tiles().length===3));
+
+{const n0=tiles().length,P=(el,text)=>{const e=new w.ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:new w.DataTransfer()});if(text)e.clipboardData.setData('text/plain',text);e.clipboardData.items.add(new w.File([png],'image.png',{type:'image/png'}));el.dispatchEvent(e);return e.defaultPrevented};
+ok('paste image, cursor not in note',P(d.body)&&await until(()=>tiles().length===n0+1));
+ok('paste image that carries its link',P($('body'),'https://example.com/a.png')&&await until(()=>tiles().length===n0+2));
+ok('paste image that carries its path',P($('body'),'/home/me/My Pictures/a.png')&&await until(()=>tiles().length===n0+3));
+ok('real text wins over its picture',!P($('body'),'Quarterly numbers\nare up'));ok('search box paste left alone',!P($('search')));await w8(200);ok('no extra files',tiles().length===n0+3);
+while(tiles().length>n0)drop1(tiles().pop());await w8()}const k0=(await keys()).length;
+const dd=new w.DataTransfer();dd.items.add(new w.File(['dropped'],'d.log'));const de=new w.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dd});$('body').dispatchEvent(de);ok('drop file',de.defaultPrevented&&await until(()=>tiles().length===4));
+const de2=new w.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dd});$('views').dispatchEvent(de2);await w8(150);ok('drop outside ignored safely',de2.defaultPrevented&&tiles().length===4);
+$('new-note').click();await w8();att([['quick','q.txt','text/plain']]);v('All').click();items().find(x=>x.textContent.includes('Meeting')).click();ok('leaving while adding keeps file',await until(()=>items().some(x=>x.textContent.includes('q.txt'))));
+items().find(x=>x.textContent.includes('q.txt')).click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash: file still shows',tiles().length===1&&(await keys()).length===k0+2);
+$('delete-forever').click();ok('delete forever erases file',await until(async()=>(await keys()).length===k0+1));v('All').click();
+items().find(x=>x.textContent.includes('trip')).click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();$('delete-forever').click();await w8(200);v('All').click();ok('two text notes left',items().length===2);{const L='plain-notes:loose-files',o=JSON.parse(localStorage[L]);ok('fresh loose files kept',(await keys()).length>0);for(const i in o)o[i]=1;localStorage[L]=JSON.stringify(o)}
+await nav('/index.html?3');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('persists reload',items().length===2);ok('day-old loose files erased',await until(async()=>(await keys()).length===0));
+
+const H=()=>d.documentElement.dataset,bg=()=>w.getComputedStyle(d.body).backgroundColor;
+ok('theme follows system by default',H().theme===(w.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')&&!localStorage['plain-notes:theme']);
+if(H().theme==='dark')$('theme').click();ok('light bg',bg()==='rgb(255, 255, 255)'&&$('theme').title==='Switch to dark theme');
+$('theme').click();ok('dark bg',bg()==='rgb(17, 17, 17)'&&$('theme').getAttribute('aria-label')==='Switch to light theme');
+const ev=(t,o)=>{const e=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:true,...o});t.dispatchEvent(e);return e};
+items()[0].click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
+ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activeElement===$('search'));
+const c0=items().length;ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n',items().length===c0+1&&d.activeElement===$('title'));
+f.style.width='375px';await w8();ev($('title'),{key:'k',ctrlKey:true});ok('ctrl+k on narrow',d.activeElement===$('search')&&$('editor').hidden);f.style.width='1300px';await w8();
+localStorage['plain-notes:font']='code';await nav('/index.html?4');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('theme remembered, old font setting ignored',H().theme==='dark'&&w.getComputedStyle($('body')).fontFamily.includes('Google Sans Flex')&&items().length===2);
+localStorage['plain-notes:theme']='light';await w8(300);ok('theme syncs across tabs',H().theme==='light');
+// other tab = this parent page
+const k=Object.keys(localStorage).find(k=>k.includes('note:'));const n=JSON.parse(localStorage[k]);n.title='Changed elsewhere';localStorage[k]=JSON.stringify(n);await w8(300);ok('cross-tab',d.body.textContent.includes('Changed elsewhere'));
+v('Work').click();
+const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));const M=$('folder-menu');let K=()=>kb('Work');
+ok('kebab beside folder, no list heading',K().parentElement===v('Work').parentElement&&M.hidden&&!d.querySelector('.list-pane h2'));
+K().click();ok('menu opens, first item focused',!M.hidden&&d.activeElement===$('folder-rename')&&K().getAttribute('aria-expanded')==='true');
+key('ArrowDown');ok('arrow key',d.activeElement===$('folder-delete'));key('Escape');ok('escape closes, focus back',M.hidden&&d.activeElement===K());
+K().click();K().click();ok('kebab toggles',M.hidden);
+K().click();d.body.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true}));ok('outside click closes',M.hidden);
+K().click();{const a=K().getBoundingClientRect(),b=M.getBoundingClientRect();ok('menu opens by its folder, on screen',Math.abs(b.top-a.bottom)<10&&b.left>=0&&b.right<=w.innerWidth&&b.left<=a.right&&b.right>=a.left)}
+d.dispatchEvent(new w.Event('scroll'));ok('scrolling closes, focus back',M.hidden&&d.activeElement===K());
+K().click();$('folder-rename').click();ok('rename dialog',$('folder-dialog').open&&M.hidden&&$('folder-name').value==='Work');$('folder-name').value='Office';$('folder-save').click();await w8();ok('renamed',shown()==='Office'&&!!v('Office'));
+ok('no kebab on All notes or Trash',!kb('All')&&!kb('Trash')&&d.querySelectorAll('.folder-kebab').length===1);v('All').click();kb('Office').click();$('folder-rename').click();ok('menu works on a folder not being shown',$('folder-name').value==='Office'&&shown()==='All notes');$('folder-cancel').click();v('Office').click();K=()=>kb('Office');
+type('search','a');ok('search is named',shown()==='Search results');type('search','');
+const D=$('delete-dialog'),del=()=>{K().click();$('folder-delete').click()},dead=()=>Object.keys(localStorage).filter(k=>k.includes('note:')&&JSON.parse(localStorage[k]).deleted).length;
+del();ok('delete dialog counts',D.open&&$('delete-text').textContent.includes('1 note.')&&!$('delete-all').hidden);$('delete-cancel').click();ok('cancel keeps folder',!!v('Office')&&!D.open);
+items()[0].click();await w8();del();$('delete-all').click();await w8();ok('folder+notes to trash, editor closed',!v('Office')&&items().length===1&&dead()===1&&$('editor').hidden&&!D.open);
+ok('focus kept',d.activeElement.dataset.key==='all');
+$('toast-undo').click();await w8();ok('undo folder delete',!!v('Office')&&items().length===1&&shown()==='Office'&&dead()===0);
+$('folder-dialog');v('+ New').click();$('folder-name').value='Empty';$('folder-save').click();await w8();K=()=>kb('Empty');del();ok('empty folder: one choice',$('delete-all').hidden&&$('delete-keep').textContent==='Delete folder');$('delete-keep').click();ok('empty deleted',!v('Empty'));
+v('+ New').click();$('folder-name').value='Spare';$('folder-save').click();await w8();v('Office').click();K=()=>kb('Spare');del();$('delete-keep').click();ok('deleting another folder stays put',!v('Spare')&&shown()==='Office');$('toast-undo').click();ok('undoing it stays put',!!v('Spare')&&shown()==='Office');del();$('delete-keep').click();
+K=()=>kb('Office');v('Office').click();del();$('delete-keep').click();ok('folder removed, notes kept',items().length===2&&!v('Office')&&!kb('Office'));
+items()[0].click();await w8();$('trash').click();await w8();v('Trash').click();d.querySelector('#list-actions button').click();ok('empty trash',items().length===0&&!$('list-actions').offsetHeight&&stored()===1);
+v('All').click();items()[0].click();await w8();
+w.Storage.prototype.setItem=()=>{throw new Error('q')};type('body','more');ok('quota warning',!$('problem').hidden&&$('status').textContent==='Not saved');
+ok('svg script never ran',!window.hacked&&!w.hacked);}catch(e){out.push('FAIL threw '+e.stack)}
+window.report=out;})()</script>
