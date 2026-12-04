@@ -1,10 +1,10 @@
 "use strict";
 
-// Contents: the list of a note's headings, for going to a section. Beside the text when
-// there is room, else behind a button. It knows nothing about notes: it asks the editor
+// Contents: the list of a note's headings, for going to a section. Floating over the top
+// right of a wide note, else behind a button. It knows nothing about notes: it asks the editor
 // for the headings.
 
-const BESIDE_FROM = 44; // rem: how wide the editor must be to show the list beside the text
+const FLOAT_FROM = 44; // rem: how wide the editor must be for the list to float without a button
 
 function createContents({ pane, button, nav, body, editor }) {
   const list = nav.querySelector("ol");
@@ -76,9 +76,9 @@ function createContents({ pane, button, nav, body, editor }) {
   });
   body.addEventListener("scroll", mark);
   new ResizeObserver(() => {
-    const beside = pane.clientWidth >= BESIDE_FROM * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    if (beside !== pane.classList.contains("contents-beside")) setOpen(false);
-    pane.classList.toggle("contents-beside", beside);
+    const floating = pane.clientWidth >= FLOAT_FROM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (floating !== pane.classList.contains("contents-floating")) setOpen(false);
+    pane.classList.toggle("contents-floating", floating);
     mark();
   }).observe(pane);
 

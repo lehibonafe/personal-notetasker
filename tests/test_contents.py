@@ -72,17 +72,23 @@ class Contents(unittest.TestCase):
         self.page.type(ENTER)
         self.assertEqual(self.page.js(SHOWN), [True, True])
 
-    def test_a_wide_note_shows_the_list_beside_the_text(self):
-        self.start("# One\n## Two")
+    def test_a_wide_note_floats_the_list_without_taking_room_from_the_text(self):
+        width = "return document.querySelector('#body .ProseMirror').getBoundingClientRect().width"
         self.size(1900)
+        self.start("just text")
+        plain = self.page.js(width)
+        self.start("# One\n## Two")
         self.page.wait("return document.getElementById('contents').getClientRects().length > 0")
         self.assertEqual(self.page.js(SHOWN), [False, True])
-        gap, from_right, from_top = self.page.js("""const r = (id) => document.getElementById(id).getBoundingClientRect();
+        self.assertEqual(self.page.js(width), plain, "the text keeps its full width")
+        over, from_edge, from_top, shadow = self.page.js("""const r = (id) => document.getElementById(id).getBoundingClientRect();
             const pane = document.querySelector(".editor-pane").getBoundingClientRect();
-            return [r("contents").left - r("body").right, pane.right - r("contents").right, r("contents").top - pane.top]""")
-        self.assertGreaterEqual(gap, 0, "the list never covers the text")
-        self.assertLess(from_right, 40)
+            return [document.querySelector("#body .ProseMirror").getBoundingClientRect().right - r("contents").left, r("body").right - r("contents").right, r("contents").top - pane.top,
+              getComputedStyle(document.getElementById("contents")).boxShadow]""")
+        self.assertGreater(over, 0, "it floats over the text")
+        self.assertGreaterEqual(from_edge, 12, "the text's scrollbar stays clear")
         self.assertLess(from_top, 40)
+        self.assertNotEqual(shadow, "none", "it looks like it floats")
         self.size(1400)
         self.page.wait("return document.getElementById('contents').getClientRects().length === 0")
         self.assertEqual(self.page.js(SHOWN), [True, False])

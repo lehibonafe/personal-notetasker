@@ -473,7 +473,7 @@ dialog input { width: 100%; min-height: 2.75rem; margin: 0.5rem 0 1rem; padding:
   #back { display: block; margin-right: auto; }
 }
 
-/* Contents: behind a button, or beside the text when there is room (see contents.js) */
+/* Contents: behind a button, or floating over the top right of a wide note (see contents.js) */
 #contents-button { margin-left: auto; }
 .editor { position: relative; }
 #contents { display: none; flex-direction: column; position: absolute; z-index: 5; top: 4.25rem; right: 1rem; width: min(16rem, calc(100% - 2rem)); max-height: calc(100% - 6rem); overflow-y: auto; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--page); box-shadow: var(--shadow-lg); }
@@ -486,9 +486,11 @@ dialog input { width: 100%; min-height: 2.75rem; margin: 0.5rem 0 1rem; padding:
 #contents button:hover, #contents button[aria-current] { background: var(--selected); color: var(--text); }
 #contents button[aria-current] { font-weight: 600; }
 #contents span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor.contents-beside.has-contents { padding-right: 15rem; }
-.editor.contents-beside.has-contents #contents { display: flex; top: 1.25rem; right: 1.5rem; width: 12rem; max-height: calc(100% - 3.5rem); padding: 0; border: 0; box-shadow: none; }
-.editor.contents-beside #contents-button { display: none; }
+.editor.contents-floating.has-contents #contents { display: flex; top: 1.25rem; right: 3rem; width: 12rem; max-height: calc(100% - 3.5rem); }
+/* The text's scrollbar moves to the pane's edge, out from under the list; the text stays as wide. */
+.editor.contents-floating.has-contents #body { max-width: none; }
+.editor.contents-floating.has-contents .ProseMirror { max-width: 44rem; }
+.editor.contents-floating #contents-button { display: none; }
 
 /* The text editor */
 .ProseMirror { min-height: 100%; outline: none; white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; }

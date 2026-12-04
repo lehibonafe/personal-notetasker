@@ -34,7 +34,7 @@ Classic scripts sharing one global scope, loaded in this order: `vendor/prosemir
 
   Everything else (editor, search, sync, backup) works on that text.
 - **`editor.js`: the editor.** `createEditor(mount, {onChange, …})` is a ProseMirror editor that is given text and reports new text after each edit. Formatting is applied as you type.
-- **`contents.js`: Contents.** The list of the open note's headings, beside the text when the editor is wide enough, else behind a button. It gets the headings from the editor.
+- **`contents.js`: Contents.** The list of the open note's headings, floating over its top right when the editor is wide enough, else behind a button. It gets the headings from the editor.
 - **`draw.js`: drawings.** The full-screen drawing pad. A drawing is a JSON list of shapes, saved as a file and shown in the note through `{file:id}`.
 - **`sync.js`: sync.** `createSync({url, key, items, receive, keepBoth, files, …})` signs in with Google through Supabase (PKCE) and keeps generic *items* (id plus text) the same as one Supabase `items` table. Each item carries a `rev`. An upload names the rev it replaces, so a change made elsewhere is never overwritten: the two versions are kept side by side through `keepBoth`, which makes the "(other copy)" notes. File contents go to Supabase Storage. Schema: `docs/supabase.sql`.
 - **`tasks.js`: tasks.** The tasks panel, shown as a table or as a board grouped by status. Each task is stored under its own `plain-notes:task:<id>` key.
