@@ -436,6 +436,15 @@ class Sync(unittest.TestCase):
         self.page.wait("return document.querySelector('#login').getClientRects().length > 0")
         self.assertEqual(self.shown(), {"login": True, "notes": False, "header": False})
 
+    def test_shortcuts_do_nothing_on_the_sign_in_screen(self):
+        self.new_device(note("a", "Private"))
+        self.assertTrue(self.shown()["login"])
+        self.page.js("""const press = (o) => document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "n", code: "KeyN", altKey: true, ...o }));
+            press({ shiftKey: true, key: "N" }); press({});""")
+        self.assertIsNone(self.page.js("return document.querySelector('dialog[open]')?.id ?? null"), "no box opens over the sign-in screen")
+        self.assertEqual(self.page.js("return Object.keys(localStorage).filter((k) => k.startsWith('plain-notes:note:')).length"), 1, "no hidden note is made")
+        self.assertEqual(self.page.js("return location.hash"), "")
+
     def test_without_settings_nothing_changes(self):
         empty = lambda request: request.path.startswith("/config.js") and (self.cloud.answer(request, 200, 'const SYNC = { url: "", key: "" };', "text/javascript") or True)
         Handler.stand_in = empty

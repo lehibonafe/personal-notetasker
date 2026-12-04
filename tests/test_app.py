@@ -4,7 +4,7 @@ import unittest
 
 from firefox import BACKSPACE, CTRL, DOWN, END, ENTER, ESCAPE, HOME, RIGHT, ROOT, Handler, shared_page
 
-CHECKS = 93
+CHECKS = 94
 STORED = """return Object.keys(localStorage).filter((k) => k.startsWith("plain-notes:note:")).map((k) => localStorage[k])"""
 
 
@@ -312,9 +312,9 @@ class App(unittest.TestCase):
         self.page.click("[data-key=a]")
         self.assertEqual(self.page.js(look), ["a", ["T1"], "A1"])
         self.page.click("[data-key=a]")
-        self.page.click("#new-note")  # goes into the folder, and opens it
+        self.page.click("#new-note")  # A is closed, so the note goes to All notes, not into A
         self.page.type("New")
-        self.assertEqual(self.page.js(look), ["a", ["New", "T1"], "A2"])
+        self.assertEqual(self.page.js(look), ["all", ["New", "T0", "T1"], "All notes3"])
 
 
 class Backup(unittest.TestCase):

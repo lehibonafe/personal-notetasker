@@ -16,6 +16,7 @@ type('title','Shopping <b>x</b>');type('body','milk\neggs');ok('saved',stored()=
 v('+ New').click();ok('dialog',$('folder-dialog').open);$('folder-name').value='Work';$('folder-save').click();await w8();
 ok('folder made + shown',shown()==='Work'&&!$('folder-dialog').open&&items().length===0);
 $('new-note').click();await w8();type('title','Meeting');type('body','agenda');ok('note in folder',!$('note-folder')&&items().length===1);
+v('Work').click();await w8();$('new-note').click();await w8();ok('closed folder: new note not filed in it',w.eval('notes.get(openId).folderId')===null&&shown()==='All notes');w.eval('closeNote()');await w8();v('Work').click();await w8();items()[0].click();await w8();
 ok('no No-folder item',!v('No folder')&&!!v('Trash'));ok('trash has icon and name, at the bottom of the sidebar',!!v('Trash').querySelector('svg')&&v('Trash').textContent==='Trash0'&&$('views').lastChild===v('Trash')&&w.innerHeight-v('Trash').getBoundingClientRect().bottom<30);v('All').click();ok('all has 2',items().length===2&&items()[0].textContent.includes('Meeting'));
 items()[1].click();await w8();ok('open by click',$('title').value.startsWith('Shopping'));ok('pin label',$('pin').title==='Pin note');$('pin').click();ok('pin first',items()[0].textContent.includes('Pinned'));ok('unpin label',$('pin').getAttribute('aria-label')==='Unpin note'&&$('pin').classList.contains('on'));
 type('search','agenda');ok('search',items().length===1);type('search','zzz');ok('search none',!$('list-empty').hidden);type('search','');

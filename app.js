@@ -424,9 +424,11 @@ function createNote(folderId) {
   const now = Date.now();
   if (folders.some((f) => f.id === folderId)) {
     view = folderId;
+    viewShown = true;
     query = "";
   }
-  const inFolder = !query.trim() && folders.some((f) => f.id === view);
+  const inFolder = !query.trim() && viewShown && folders.some((f) => f.id === view);
+  if (!inFolder && !query.trim()) view = "all"; // a closed folder gets no new notes
   const note = {
     id: newId(), title: "", body: "", folderId: inFolder ? view : null,
     pinned: false, created: now, updated: now, deleted: false, files: [],
@@ -1331,7 +1333,7 @@ document.addEventListener("scroll", closeFolderMenu, true);
 addEventListener("resize", closeFolderMenu);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 document.addEventListener("keydown", (e) => {
-  if (document.querySelector("dialog[open]")) return;
+  if (document.documentElement.hasAttribute("data-locked") || document.querySelector("dialog[open]")) return;
   const main = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (main && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
     e.preventDefault();
