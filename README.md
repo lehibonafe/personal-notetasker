@@ -8,6 +8,7 @@ A plain, simple note-taking site. No account, no build step, no running costs.
 - Code: put it between `` `backticks` ``, or between lines of ```` ``` ````, and press Enter. Copy it with one click
 - Headings (`# `, `## `, `### `) and lists (`- ` or `1. `), formatted as you type. Tab and Shift+Tab move list items in and out
 - Coloured text: select words and choose a colour with the A button, or choose one and type. Enter goes back to the normal colour. Code and links keep their own
+- Contents: a note with two or more headings gets a list of them at its top right (behind a button when space is tight). Choose one to go there
 - Links: paste one and give it a name if you like, or paste it over selected words. Click it to rename or open it (Ctrl+click opens it straight away, ⌘+click on a Mac)
 - Photos and files sit in the text, where you put them: paste or drag and drop them (up to 100 MB each). Click one to open it, Backspace to remove it, Undo to bring it back
 - Drawings, in a hand-drawn style: the shapes button opens a full-screen pad with boxes, diamonds, ellipses, arrows, lines, a pen and text. Double-click a shape to label it. An arrow drawn from one shape to another stays attached: move either shape and the arrow follows. Done puts the drawing in the note; click it there to change it
@@ -99,6 +100,7 @@ here comes back as a copy beside yours, so nothing you have written is overwritt
 | `config.js` | Your Supabase project, for sign-in and syncing. Empty means off |
 | `sync.js` | Signing in and syncing |
 | `editor.js` | The text editor |
+| `contents.js` | The list of a note's headings |
 | `draw.js` | The drawing pad, and how drawings are kept and shown |
 | `code-text.js` | Turns a note's saved text into code, headings, lists, colours, bold, italic, photos and files, and back |
 | `vendor/` | ProseMirror, the library the editor uses, with its licences and how to rebuild it |

@@ -353,6 +353,7 @@ function renderEditor() {
   if ($("title").value !== note.title) $("title").value = note.title;
   noteEditor?.show(note.id, bodyWithFiles(note), note.deleted);
   $("title").readOnly = note.deleted || !noteEditor;
+  contents?.update(note.id);
 
   $("pin").classList.toggle("on", note.pinned);
   label($("pin"), note.pinned ? "Unpin note" : "Pin note");
@@ -455,6 +456,7 @@ function editNote() {
   document.title = titleOf(note) + " – Notes";
   renderStatus(note);
   renderList();
+  contents?.update(note.id);
 }
 
 function changeNote(id, changes) {
@@ -1216,6 +1218,7 @@ const noteEditor = typeof PM === "undefined" ? null : createEditor($("body"), {
   fileName,
 });
 const drawPad = createDrawPad($("draw-dialog"), { onDone: saveDrawing });
+const contents = noteEditor && createContents({ pane: $("editor"), button: $("contents-button"), nav: $("contents"), body: $("body"), editor: noteEditor });
 $("draw").onclick = newDrawing;
 $("title").oninput = editNote;
 $("list").addEventListener("pointerdown", () => { listPressed = true; });

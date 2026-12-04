@@ -21,7 +21,7 @@
     })();
   </script>
   <link rel="preload" href="fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <p id="problem" class="problem" role="alert" hidden></p>
@@ -97,6 +97,13 @@
           </button>
           <button id="restore" type="button">Restore</button>
           <button id="delete-forever" class="danger" type="button">Delete forever</button>
+          <button id="contents-button" class="icon" type="button" aria-label="Contents" title="Contents" aria-controls="contents" aria-expanded="false" hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01"/></svg>
+          </button>
+          <nav id="contents" aria-label="Contents" hidden>
+            <h2>Contents</h2>
+            <ol></ol>
+          </nav>
         </div>
         <input id="title" type="text" placeholder="Title" aria-label="Title" autocomplete="off">
         <div id="body"></div>
@@ -215,13 +222,14 @@
   </dialog>
 
   <noscript><p class="problem">Notes needs JavaScript turned on to work.</p></noscript>
-  <script src="vendor/prosemirror.js"></script>
+  <script src="vendor/prosemirror.js?v=1"></script>
   <script src="code-text.js?v=4"></script>
-  <script src="editor.js?v=5"></script>
+  <script src="editor.js?v=6"></script>
+  <script src="contents.js?v=1"></script>
   <script src="draw.js?v=2"></script>
   <script src="config.js?v=3"></script>
   <script src="sync.js?v=3"></script>
   <script src="tasks.js?v=7"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

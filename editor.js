@@ -986,6 +986,24 @@ function createEditor(mount, { placeholder, onChange, onPaste, copyText, drawFil
     view,
     text: () => current,
     focus: () => view.focus(),
+    // The headings with words in them, in order: { level: 1 to 3, text, pos }.
+    headings() {
+      const found = [];
+      view.state.doc.forEach((node, pos) => {
+        const prefix = node.attrs.prefix || "";
+        const text = node.textContent.replaceAll(FILE_CHAR, "").trim();
+        if (prefix.startsWith("#") && text) found.push({ level: prefix.length - 1, text, pos });
+      });
+      return found;
+    },
+    headingElement: (pos) => view.nodeDOM(pos),
+    // Puts the cursor at the end of the line there. A note that cannot be edited is left alone.
+    goTo(pos) {
+      if (readOnly) return;
+      const end = pos + view.state.doc.nodeAt(pos).nodeSize - 1;
+      view.focus();
+      view.dispatch(view.state.tr.setSelection(PM.TextSelection.create(view.state.doc, end)));
+    },
     colour: () => currentColour(view.state),
     setColour: (name) => setColour(view, name),
     // Makes the selected text bold or italic, or plain again. Returns false if it cannot be.
