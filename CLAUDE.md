@@ -23,7 +23,7 @@ There is no linter or formatter.
 
 ## Architecture
 
-Classic scripts sharing one global scope, loaded in this order: `vendor/prosemirror.js` (global `PM`) → `code-text.js` → `editor.js` → `contents.js` → `draw.js` → `config.js` (global `SYNC`) → `sync.js` → `tasks.js` → `app.js`. `app.js` is last and wires everything together. Its helpers (`$`, `el`, …) are also used by `tasks.js`. The lower modules deliberately know nothing about notes or storage:
+Classic scripts sharing one global scope, loaded in this order: `vendor/prosemirror.js` (global `PM`) → `code-text.js` → `highlight.js` → `editor.js` → `contents.js` → `draw.js` → `config.js` (global `SYNC`) → `sync.js` → `tasks.js` → `app.js`. `app.js` is last and wires everything together. Its helpers (`$`, `el`, …) are also used by `tasks.js`. The lower modules deliberately know nothing about notes or storage:
 
 - **`code-text.js`: the note format.** A note's body is stored as plain text with light markup, and this file converts text to blocks and back:
   - code in backticks or ``` fences
@@ -33,6 +33,7 @@ Classic scripts sharing one global scope, loaded in this order: `vendor/prosemir
   - `{file:id}` for photos, files and drawings
 
   Everything else (editor, search, sync, backup) works on that text.
+- **`highlight.js`: code colours.** `highlightCode(language, text)` returns the pieces of a code box to colour; the editor shows them as `tok-*` decorations. With no language named it guesses from the first line.
 - **`editor.js`: the editor.** `createEditor(mount, {onChange, …})` is a ProseMirror editor that is given text and reports new text after each edit. Formatting is applied as you type.
 - **`contents.js`: Contents.** The list of the open note's headings, floating over its top right when the editor is wide enough, else behind a button. It gets the headings from the editor.
 - **`draw.js`: drawings.** The full-screen drawing pad. A drawing is a JSON list of shapes, saved as a file and shown in the note through `{file:id}`.
