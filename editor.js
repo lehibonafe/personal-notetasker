@@ -654,6 +654,25 @@ const copyButtons = (copyText) => new PM.Plugin({
   },
 });
 
+/* ---------- Colours in code ---------- */
+
+const piecesOf = new WeakMap(); // box -> its coloured pieces; a box that changes is a new node
+
+const colourCode = new PM.Plugin({
+  props: {
+    decorations(state) {
+      const found = [];
+      state.doc.forEach((node, offset) => {
+        if (node.type.name !== "code_block") return;
+        let pieces = piecesOf.get(node);
+        if (!pieces) piecesOf.set(node, pieces = highlightCode(node.attrs.language, node.textContent));
+        for (const { kind, from, to } of pieces) found.push(PM.Decoration.inline(offset + 1 + from, offset + 1 + to, { class: `tok-${kind}` }));
+      });
+      return PM.DecorationSet.create(state.doc, found);
+    },
+  },
+});
+
 /* ---------- Links ---------- */
 
 // Every link in the note, named or written out: where it is, its address, and its name if it has one.
@@ -911,6 +930,7 @@ function createEditor(mount, { placeholder, onChange, onPaste, copyText, drawFil
     checkBoxes,
     copyButtons(copyText),
     colourLinks,
+    colourCode,
     showPlaceholder(placeholder),
   ];
 
