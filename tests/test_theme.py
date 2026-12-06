@@ -68,7 +68,7 @@ class Theme(unittest.TestCase):
         self.open("light")
         family, code = self.style(("body", "fontFamily"), ("#body pre code", "fontFamily"))
         self.assertTrue(family.startswith("-apple-system"), family)
-        self.assertIn('"Segoe UI"', family)
+        self.assertIn("Segoe UI", family.replace('"', ""))  # Firefox may or may not quote names
         self.assertNotIn("Google Sans", family)
         self.assertTrue(code.startswith("ui-monospace"), code)
         for name in ("index.html", "style.css", "README.md"):
