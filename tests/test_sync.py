@@ -417,6 +417,73 @@ class Sync(unittest.TestCase):
         self.synced("return document.querySelectorAll('.task').length === 2")
         self.assertEqual(sorted(json.loads(r["data"])["text"] for r in self.cloud.rows.values()), ["Mine", "Theirs"])
 
+    def reminder(self, id, text="Dentist", minutes=72 * 60, **more):
+        due = datetime.now() + timedelta(minutes=minutes)
+        return {"id": id, "text": text, "date": due.strftime("%Y-%m-%d"), "time": due.strftime("%H:%M"), "done": False,
+                "snoozed": 0, "created": 1, "updated": 1, **more}
+
+    def local_reminders(self):
+        return sorted(json.loads(v)["text"] for v in self.page.js(
+            """return Object.keys(localStorage).filter((k) => k.startsWith("plain-notes:reminder:")).map((k) => localStorage[k])"""))
+
+    def test_reminders_sync_both_ways(self):
+        self.sign_in()
+        self.page.click("#calendar-button")
+        self.page.click("#cal-text")
+        self.page.type("Call mum")
+        self.page.click("#cal-save")
+        self.sync()
+        self.synced()
+        (id, row), = self.cloud.rows.items()
+        self.assertTrue(id.startswith("reminder:"))
+        reminder = json.loads(row["data"])
+        self.assertEqual((reminder["text"], reminder["done"]), ("Call mum", False))
+
+        self.cloud.write(id, json.dumps({**reminder, "text": "Call mum!"}))
+        self.sync()
+        self.synced("return JSON.parse(localStorage['plain-notes:" + id + "']).text === 'Call mum!'")
+        self.assertEqual(self.page.js("return document.querySelector('#cal-list .cal-text').textContent"), "Call mum!", "an open calendar keeps up")
+        self.page.click("#cal-list .cal-text")
+        self.page.click("#cal-delete")
+        self.sync()
+        self.synced()
+        self.assertIsNone(self.cloud.rows[id]["data"])
+
+    def test_reminder_erased_there_is_erased_here(self):
+        self.sign_in()
+        self.cloud.write("reminder:r", json.dumps(self.reminder("r")))
+        self.sync()
+        self.synced("return localStorage['plain-notes:reminder:r']")
+        self.cloud.write("reminder:r", None)
+        self.sync()
+        self.synced("return !localStorage['plain-notes:reminder:r']")
+
+    def test_reminder_changed_in_two_places_is_kept_twice(self):
+        reminder = self.reminder("r")
+        self.sign_in()
+        self.cloud.write("reminder:r", json.dumps(reminder))
+        self.sync()
+        self.synced("return localStorage['plain-notes:reminder:r']")
+        self.page.js("window.eval(arguments[0])", f'openCalendar("{reminder["date"]}")')
+        self.page.click("#cal-list .cal-text")
+        self.page.press(CTRL, "a")
+        self.cloud.write("reminder:r", json.dumps({**reminder, "text": "Theirs"}))
+        self.page.type("Mine")
+        self.page.click("#cal-save")
+        self.sync()
+        self.synced("return Object.keys(localStorage).filter((k) => k.startsWith('plain-notes:reminder:')).length === 2")
+        self.assertEqual(sorted(json.loads(r["data"])["text"] for r in self.cloud.rows.values()), ["Mine", "Theirs"])
+
+    def test_a_reminder_that_arrives_already_alerting_gives_no_pop_up(self):
+        self.sign_in()
+        self.page.js("""window.sent = []; class Fake { constructor(title) { sent.push(title); } static requestPermission() { return Promise.resolve("granted"); } }
+            Fake.permission = "granted"; window.Notification = Fake;""")
+        self.cloud.write("reminder:r", json.dumps(self.reminder("r", minutes=30)))
+        self.sync()
+        self.synced("return localStorage['plain-notes:reminder:r']")
+        self.assertEqual(self.page.js("return document.getElementById('calendar-badge').getClientRects().length > 0"), True, "the dot is there")
+        self.assertEqual(self.page.js("return sent"), [])
+
     def shown(self):
         return self.page.js("""const seen = (s) => Boolean(document.querySelector(s)?.offsetParent || document.querySelector(s)?.getClientRects().length);
             return { login: seen("#login"), notes: seen(".app"), header: seen(".brand") }""")

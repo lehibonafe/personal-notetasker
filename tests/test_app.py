@@ -387,6 +387,25 @@ class Backup(unittest.TestCase):
         self.page.wait("return document.querySelector('#toast-text').textContent === 'Restored 1 copy of a changed note.'")
         self.assertEqual(sorted(json.loads(n)["title"] for n in self.page.js(STORED)), ["Old", "Trip", "Trip (from backup)"])
 
+    def test_reminders_are_in_the_backup(self):
+        self.wipe()
+        self.page.js("""localStorage["plain-notes:reminder:r"] = JSON.stringify({ id: "r", text: "Dentist", date: "2026-03-18", time: "15:00",
+              done: true, snoozed: 0, created: 1, updated: 1 });
+            localStorage["plain-notes:reminder:bad"] = JSON.stringify({ id: "bad", text: "", date: "2026-03-18", time: "15:00" })""")
+        self.open_app()
+        backup = self.make_backup()
+        self.wipe()
+        self.open_app()
+        self.restore(backup)
+        self.page.wait("return document.querySelector('#toast-text').textContent === 'Restored 1 reminder.'")
+        self.assertEqual(json.loads(self.page.js("return localStorage['plain-notes:reminder:r']"))["done"], True)
+        self.assertIsNone(self.page.js("return localStorage['plain-notes:reminder:bad']"))
+        self.page.js("""const r = JSON.parse(localStorage["plain-notes:reminder:r"]); r.done = false; localStorage["plain-notes:reminder:r"] = JSON.stringify(r)""")
+        self.open_app()
+        self.restore(backup)
+        self.page.wait("return document.querySelector('#toast-text').textContent === 'Everything in the backup is already here.'")
+        self.assertEqual(json.loads(self.page.js("return localStorage['plain-notes:reminder:r']"))["done"], False, "what is here stays")
+
     def test_other_files_are_refused(self):
         self.wipe()
         self.open_app()
