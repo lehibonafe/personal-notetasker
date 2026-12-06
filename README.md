@@ -18,7 +18,7 @@ A plain, simple note-taking site. No account, no build step, no running costs.
 - Saves as you type
 - Trash, with undo
 - Light and dark themes, switched with the sun/moon button
-- Set in Google Sans Flex
+- Looks like GitHub: its colours in light and dark, its green buttons and code colours, and your computer's own font
 - Shortcuts: Ctrl+K to search, Alt+N for a new note, Alt+Shift+N for a new folder, Ctrl+B and Ctrl+I for bold and italic, Ctrl+Enter to tick a checklist item (⌘ instead of Ctrl on a Mac)
 - Works on phones and computers
 
@@ -107,4 +107,4 @@ here comes back as a copy beside yours, so nothing you have written is overwritt
 | `vendor/` | ProseMirror, the library the editor uses, with its licences and how to rebuild it |
 | `tests/` | Run with `python3 tests/run.py` (needs Firefox) |
 | `serve.py` | Runs the app on this computer |
-| `fonts/` | Google Sans Flex, with its licence. Also Source Sans 3, the earlier font, no longer used |
+| `fonts/` | Source Sans 3, an earlier font, no longer used |

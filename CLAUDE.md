@@ -51,7 +51,7 @@ Classic scripts sharing one global scope, loaded in this order: `vendor/prosemir
 
 **The sign-in screen.** A script in `<head>` sets `data-locked` on `<html>` before anything paints whenever there is no `plain-notes:session`, whatever `config.js` says, because it runs before `config.js` loads. CSS then hides the app and shows `#login`. At the end of `app.js`, `lock(false)` unlocks the page when sync isn't configured, so the app must always reach that line. While sync is on, it locks the page whenever you're signed out. Keyboard shortcuts are ignored while locked.
 
-**Styling.** It's all in `style.css`. Theme colours are CSS variables (zinc palette, shadcn-style look) defined for light and `[data-theme=dark]`. A `/* shadcn/ui components */` section near the end overrides the earlier base rules.
+**Styling.** It's all in `style.css`. Theme colours are CSS variables with GitHub's Primer values (light, and dark default), defined for light and `[data-theme=dark]`; code colours are the `--code-*` ones. The font is the system font stack, as on GitHub. A `/* shadcn/ui components */` section near the end overrides the earlier base rules (component shapes; the colours come from the variables).
 
 ## Agent skills
 
