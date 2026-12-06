@@ -1,82 +1,84 @@
-@font-face {
-  font-family: "Google Sans Flex";
-  src: url("fonts/google-sans-flex-vietnamese.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: "Google Sans Flex";
-  src: url("fonts/google-sans-flex-latin-ext.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Google Sans Flex";
-  src: url("fonts/google-sans-flex-latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-
-/* Themes: shadcn/ui's zinc greys (https://ui.shadcn.com/colors), with red for deleting, yellow for words found by search, blue for links, and colours for text */
+/* Themes: GitHub's Primer colours (https://primer.style), light and dark default. Green for the main
+   button, orange-red under the chosen tab, red for deleting, yellow for words found by search, blue for links. */
 :root {
   color-scheme: light;
   --page: #ffffff;
-  --side: #fafafa;
-  --line: #e4e4e7;
-  --field-line: #d4d4d8;
-  --text: #09090b;
-  --muted: #71717a;
-  --accent: #18181b;
-  --on-accent: #fafafa;
-  --selected: #f4f4f5;
-  --ring: #a1a1aa;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --found: #ffe27a;
-  --link: #0b57d0;
-  --danger: #dc2626;
-  --red: #c5221f;
-  --orange: #b04a00;
-  --green: #137333;
-  --blue: #1a56db;
-  --purple: #8430ce;
-  --pink: #c2187a;
-  --chip-red: #f9d9d6;
-  --chip-blue: #cce3f8;
-  --chip-green: #d5e8dc;
-  --chip-yellow: #f5e0b0;
+  --side: #f6f8fa;
+  --line: #d1d9e0;
+  --field-line: #d1d9e0;
+  --text: #1f2328;
+  --muted: #59636e;
+  --accent: #0969da;
+  --on-accent: #ffffff;
+  --selected: #eff2f5;
+  --ring: #0969da;
+  --shadow: 0 1px 0 rgb(31 35 40 / 0.04);
+  --shadow-lg: 0 8px 24px rgb(66 74 83 / 0.12), 0 1px 3px rgb(31 35 40 / 0.12);
+  --button: #f6f8fa;
+  --button-hover: #eff2f5;
+  --go: #1f883d;
+  --go-hover: #1c8139;
+  --tab-line: #fd8c73;
+  --found: #fff8c5;
+  --link: #0969da;
+  --danger: #d1242f;
+  --red: #d1242f;
+  --orange: #bc4c00;
+  --green: #1a7f37;
+  --blue: #0969da;
+  --purple: #8250df;
+  --pink: #bf3989;
+  --chip-red: #ffebe9;
+  --chip-blue: #ddf4ff;
+  --chip-green: #dafbe1;
+  --chip-yellow: #fff8c5;
+  --code-comment: #59636e;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-constant: #0550ae;
+  --code-entity: #8250df;
+  --code-variable: #953800;
+  --code-tag: #116329;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #09090b;
-  --side: #111113;
-  --line: #27272a;
-  --field-line: #3f3f46;
-  --text: #fafafa;
-  --muted: #a1a1aa;
-  --accent: #fafafa;
-  --on-accent: #18181b;
-  --selected: #27272a;
-  --ring: #71717a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
-  --found: #665200;
-  --link: #8ab4f8;
-  --danger: #f87171;
-  --red: #ff8a80;
-  --orange: #ffb267;
-  --green: #81c995;
-  --blue: #8ab4f8;
-  --purple: #c9a0ff;
-  --pink: #ff8bcb;
-  --chip-red: #5c2b29;
-  --chip-blue: #1f3f5f;
-  --chip-green: #1f4a35;
-  --chip-yellow: #57431a;
+  --page: #0d1117;
+  --side: #151b23;
+  --line: #3d444d;
+  --field-line: #3d444d;
+  --text: #f0f6fc;
+  --muted: #9198a1;
+  --accent: #1f6feb;
+  --on-accent: #ffffff;
+  --selected: #262c36;
+  --ring: #1f6feb;
+  --shadow: 0 0 transparent;
+  --shadow-lg: 0 8px 24px rgb(1 4 9 / 0.75), 0 0 0 1px #3d444d;
+  --button: #212830;
+  --button-hover: #262c36;
+  --go: #238636;
+  --go-hover: #29903b;
+  --tab-line: #f78166;
+  --found: #4d3a0f;
+  --link: #4493f8;
+  --danger: #f85149;
+  --red: #f85149;
+  --orange: #db6d28;
+  --green: #3fb950;
+  --blue: #4493f8;
+  --purple: #ab7df8;
+  --pink: #db61a2;
+  --chip-red: #3a1d22;
+  --chip-blue: #132339;
+  --chip-green: #12261e;
+  --chip-yellow: #2e2611;
+  --code-comment: #9198a1;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-constant: #79c0ff;
+  --code-entity: #d2a8ff;
+  --code-variable: #ffa657;
+  --code-tag: #7ee787;
 }
 
 * { box-sizing: border-box; }
@@ -101,7 +103,7 @@ body {
   flex-direction: column;
   background: var(--page);
   color: var(--text);
-  font: 400 1rem/1.5 "Google Sans Flex", system-ui, sans-serif;
+  font: 400 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 }
 
 h1, h2, p, ul { margin: 0; padding: 0; }
@@ -109,13 +111,13 @@ ul { list-style: none; }
 h2 { font-size: 1.0625rem; line-height: 1.3; overflow-wrap: anywhere; }
 
 button, input, textarea { font: inherit; color: inherit; }
-/* Buttons as shadcn's: outline by default, then primary, destructive and ghost (.icon) */
+/* Buttons as GitHub's: grey by default, green for the main one, red for deleting, and plain (.icon) */
 button {
   min-height: 2.25rem;
   padding: 0.25rem 1rem;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--page);
+  background: var(--button);
   box-shadow: var(--shadow);
   font-size: 0.875rem;
   font-weight: 500;
@@ -123,9 +125,9 @@ button {
   transition: background-color 0.15s, border-color 0.15s;
 }
 button { white-space: nowrap; }
-button:hover { background: var(--selected); }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-button.primary:hover { opacity: 0.9; }
+button:hover { background: var(--button-hover); }
+button.primary { background: var(--go); border-color: rgb(31 35 40 / 0.15); color: #ffffff; }
+button.primary:hover { background: var(--go-hover); }
 button.danger { border-color: var(--danger); background: var(--danger); color: #ffffff; }
 button.danger:hover { opacity: 0.9; }
 .sidebar, #body, .tasks-pane { scrollbar-width: thin; scrollbar-color: var(--field-line) transparent; }
@@ -152,7 +154,7 @@ mark, .found { border-radius: 2px; background: var(--found); color: var(--text);
 .tabs { display: none; gap: 0.25rem; margin-right: auto; }
 .tabs a { padding: 0.75rem; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--muted); font-size: 1.125rem; text-decoration: none; }
 .tabs a:hover { color: var(--text); }
-.tabs a[aria-current] { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.tabs a[aria-current] { border-color: var(--tab-line); color: var(--text); font-weight: 700; }
 .tabs a:focus-visible { outline-offset: -4px; }
 .tabs .count { color: var(--muted); font-size: 0.875rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 #account { position: relative; }
@@ -344,7 +346,7 @@ button.column:hover { color: var(--text); }
 #title, #body { border: 0; padding: 0; background: none; border-radius: 0; }
 #title:focus-visible { outline: none; }
 #title { font-size: 1.375rem; line-height: 1.3; font-weight: 700; padding-bottom: 0.75rem; text-overflow: ellipsis; }
-#body { flex: 1; min-height: 0; overflow-y: auto; font-size: 1rem; line-height: 1.6; cursor: text; }
+#body { flex: 1; min-height: 0; overflow-y: auto; font-size: 0.9375rem; line-height: 1.6; cursor: text; }
 .file {
   display: inline-flex;
   align-items: baseline;
@@ -410,13 +412,15 @@ button.column:hover { color: var(--text); }
 .code-block { margin: 0.5rem 0; border: 1px solid var(--line); border-radius: 6px; background: var(--side); }
 .code-bar { display: flex; justify-content: space-between; align-items: center; padding: 0.25rem 0.25rem 0.25rem 0.875rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; cursor: default; }
 .code-bar button { min-height: 2rem; padding: 0 0.625rem; color: var(--text); }
-.code-block pre { margin: 0; padding: 0.75rem 0.875rem; overflow-x: auto; font-size: 0.8125rem; line-height: 1.5; white-space: pre; overflow-wrap: normal; tab-size: 4; }
-.tok-comment { color: var(--muted); font-style: italic; }
-.tok-string { color: var(--green); }
-.tok-keyword, .tok-tag { color: var(--purple); }
-.tok-number, .tok-variable { color: var(--orange); }
-.tok-command, .tok-property { color: var(--blue); }
-.tok-flag { color: var(--pink); }
+.code-block pre { margin: 0; padding: 0.75rem 0.875rem; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; white-space: pre; overflow-wrap: normal; tab-size: 4; }
+/* GitHub's code colours */
+.tok-comment { color: var(--code-comment); }
+.tok-keyword { color: var(--code-keyword); }
+.tok-string { color: var(--code-string); }
+.tok-number, .tok-flag, .tok-property { color: var(--code-constant); }
+.tok-command { color: var(--code-entity); }
+.tok-variable { color: var(--code-variable); }
+.tok-tag { color: var(--code-tag); }
 .status { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; padding-top: 0.5rem; color: var(--muted); font-size: 0.875rem; }
 
 /* Toast and dialog */
@@ -500,7 +504,7 @@ dialog input { width: 100%; min-height: 2.75rem; margin: 0.5rem 0 1rem; padding:
 
 /* The text editor */
 .ProseMirror { min-height: 100%; outline: none; white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; }
-.ProseMirror code { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+.ProseMirror code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
 .ProseMirror p { margin: 0; }
 .ProseMirror .empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
 .ProseMirror h2, .ProseMirror h3, .ProseMirror h4 { margin: 0; font-weight: 700; line-height: 1.35; }
@@ -607,11 +611,11 @@ dialog p { color: var(--muted); font-size: 0.875rem; }
 .toast { padding: 0.75rem 0.75rem 0.75rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--text); box-shadow: var(--shadow-lg); font-size: 0.875rem; }
 .toast button { min-height: 1.75rem; padding: 0 0.625rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-size: 0.75rem; }
 
-/* Tabs: a muted track with the chosen one raised */
-.tasks-views { display: inline-flex; gap: 0; margin: 0.5rem 0 0.75rem; padding: 3px; border-radius: 8px; background: var(--selected); }
-.tasks-views button { min-height: 1.875rem; padding: 0 0.75rem; border: 0; border-radius: 6px; background: none; color: var(--muted); font-weight: 500; }
-.tasks-views button:hover { background: none; color: var(--text); }
-.tasks-views [aria-pressed="true"], .tasks-views [aria-pressed="true"]:hover { background: var(--page); color: var(--text); box-shadow: var(--shadow); }
+/* Tabs, as GitHub's: the chosen one underlined */
+.tasks-views { display: flex; gap: 0.5rem; margin: 0.5rem 0 0.75rem; padding: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.tasks-views button { min-height: 2.25rem; margin-bottom: -1px; padding: 0 0.5rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font-weight: 400; }
+.tasks-views button:hover { background: none; color: var(--text); border-bottom-color: var(--line); }
+.tasks-views [aria-pressed="true"], .tasks-views [aria-pressed="true"]:hover { border-bottom-color: var(--tab-line); background: none; color: var(--text); font-weight: 600; box-shadow: none; }
 .tabs a[aria-current] { font-weight: 600; }
 
 /* Badge */
