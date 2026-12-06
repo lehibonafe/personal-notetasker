@@ -9,3 +9,6 @@ tests/screenshots/
 # Editor and OS
 .DS_Store
 *.swp
+
+# Not ours to publish
+mixkit-*.wav
