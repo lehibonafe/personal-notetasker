@@ -30,6 +30,14 @@ class App(unittest.TestCase):
         self.assertEqual([line for line in report if line.startswith("FAIL")], [])
         self.assertEqual(sum(line.startswith("PASS") for line in report), CHECKS)
 
+    def test_no_red_spelling_lines_under_words(self):
+        self.start("a wrod with a typo\n```\nx\n```")
+        look = """return [...document.querySelectorAll(arguments[0])].map((e) => e.spellcheck)"""
+        for selector in ("#body .ProseMirror", "#title", "#search", "#cal-text", "#edit-text", "#edit-notes", "#folder-name", ".code-block code"):
+            found = self.page.js(look, selector)
+            self.assertTrue(found, selector)
+            self.assertEqual(set(found), {False}, selector)
+
     def test_enter_formats_and_saves(self):
         self.start()
         self.page.click("#new-note")
