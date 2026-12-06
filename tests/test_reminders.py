@@ -177,13 +177,27 @@ class Reminders(unittest.TestCase):
         self.assertEqual(self.page.js("return document.getElementById('calendar-badge').textContent"), "2")
         self.assertEqual(self.page.js("return document.getElementById('calendar-button').getAttribute('aria-label')"), "Calendar, 2 reminders to look at")
 
-    def test_header_dot_shows_without_a_number_for_one_and_hides_for_none(self):
+    def test_header_dot_shows_how_many_and_hides_for_none(self):
         self.open(reminder("a", "2026-03-18", "12:30"))
         badge = lambda: self.page.js("const b = document.getElementById('calendar-badge'); return [b.getClientRects().length > 0, b.textContent]")
-        self.assertEqual(badge(), [True, ""])
+        self.assertEqual(badge(), [True, "1"])
+        for i in range(2, 12):
+            self.eval(f"saveReminder({json.dumps(reminder(f'r{i}', '2026-03-18', '12:30'))}); renderReminders()")
+            if i == 9:
+                self.assertEqual(badge(), [True, "9"])
+        self.assertEqual(badge(), [True, "9+"], "ten or more")
         self.set_clock(f"{NOW} - 24 * 3600000")
         self.assertEqual(badge()[0], False, "no alerts, no dot")
         self.assertEqual(self.page.js("return document.getElementById('calendar-button').getAttribute('aria-label')"), "Calendar")
+
+    def test_a_day_with_several_alerts_shows_how_many(self):
+        self.open(reminder("a", "2026-03-18", "12:30"), reminder("b", "2026-03-18", "12:40"), reminder("c", "2026-03-18", "12:50"),
+                  reminder("d", "2026-03-10", "10:00"))
+        self.open_calendar()
+        count = lambda day: self.page.js("return document.querySelector(arguments[0] + ' .dot').textContent", self.day(day))
+        self.assertEqual(count("2026-03-18"), "3")
+        self.assertEqual(count("2026-03-10"), "", "one alert is just a dot")
+        self.assertEqual(self.page.js("return document.querySelector('#cal-list .dot').textContent"), "", "the list has plain dots")
 
     def test_done_and_snooze(self):
         self.open(reminder("a", "2026-03-18", "12:30", "Dentist"))
@@ -217,6 +231,113 @@ class Reminders(unittest.TestCase):
         self.set_clock(f"{NOW} + 31 * 60000")
         self.assertEqual(self.dots("2026-03-18"), ["dot red"])
         self.assertEqual(self.page.js("return document.getElementById('calendar-badge').getClientRects().length > 0"), True)
+
+    # ---- sound ----
+
+    def fake_audio(self):
+        """Stands in for the browser's Audio, and writes down what is done to it."""
+        self.page.js("""window.sounds = []; window.blocked = [false];
+            window.Audio = class { constructor(src) { this.src = src; sounds.push(["new", src]); }
+              play() { if (blocked[0]) { sounds.push(["blocked"]); return Promise.reject(new DOMException("no", "NotAllowedError")); }
+                       sounds.push(["play", this.muted === true]); return Promise.resolve(); }
+              pause() { sounds.push(["pause"]); } };""")
+
+    def chimes(self):
+        """How many times the chime was played aloud. The quiet start that unlocks sound is muted."""
+        return [e for e in self.page.js("return sounds") if e[0] == "play"].count(["play", False])
+
+    def test_the_chime_is_a_real_short_sound_file(self):
+        self.open()
+        info = self.eval("""(() => { const bytes = chimeWav(), view = new DataView(bytes.buffer), text = (at, n) => String.fromCharCode(...bytes.slice(at, at + n));
+            const samples = new Int16Array(bytes.buffer.slice(44)), rate = view.getUint32(24, true);
+            const peak = (from, to) => Math.max(...[...samples.slice(from, to)].map(Math.abs));
+            return { riff: text(0, 4), wave: text(8, 4), fmt: text(12, 4), format: view.getUint16(20, true), channels: view.getUint16(22, true),
+              bits: view.getUint16(34, true), seconds: samples.length / rate, size: view.getUint32(4, true) === bytes.length - 8 && view.getUint32(40, true) === samples.length * 2,
+              peak: peak(0, samples.length), start: peak(0, 20), end: peak(samples.length - 20, samples.length) }; })()""")
+        self.assertEqual((info["riff"], info["wave"], info["fmt"], info["format"], info["channels"], info["bits"]), ("RIFF", "WAVE", "fmt ", 1, 1, 16))
+        self.assertTrue(info["size"], "the sizes in the header are right")
+        self.assertTrue(0.4 < info["seconds"] < 1.2, info["seconds"])
+        self.assertGreater(info["peak"], 8000, "loud enough to hear")
+        self.assertLess(info["start"], info["peak"] * 0.12, "it ramps up from silence, so no click at the start")
+        self.assertLess(info["end"], 600, "no click at the end")
+
+    def test_the_sound_is_made_by_the_code_and_no_file_is_named(self):
+        for name in ("reminders.js", "index.html", "README.md", "CLAUDE.md"):
+            text = (ROOT / name).read_text(encoding="utf-8").lower()
+            self.assertNotIn("mixkit", text, name)
+            self.assertNotIn(".wav?", text, name)
+
+    def test_the_chime_plays_once_when_alerts_begin(self):
+        self.open(reminder("a", "2026-03-18", "13:30"), reminder("b", "2026-03-18", "13:30"), reminder("c", "2026-03-18", "14:10"))
+        self.fake_audio()
+        self.set_clock(f"{NOW} + 5 * 60000")
+        self.assertEqual(self.chimes(), 0, "nothing is alerting yet")
+        self.set_clock(f"{NOW} + 31 * 60000")
+        self.assertEqual(self.chimes(), 1, "two alerts at once are one chime")
+        self.set_clock(f"{NOW} + 40 * 60000")
+        self.assertEqual(self.chimes(), 1, "not again")
+        self.set_clock(f"{NOW} + 71 * 60000")
+        self.assertEqual(self.chimes(), 2, "a later alert has its own")
+        self.assertTrue(self.page.js("return sounds[0][1]").startswith("data:audio/wav;base64"), "a sound that needs no file")
+
+    def test_no_chime_for_what_was_waiting_when_opened_or_came_from_elsewhere(self):
+        self.open(reminder("a", "2026-03-18", "12:30"))
+        self.fake_audio()
+        self.eval("renderReminders()")
+        self.eval(f"receiveReminder({json.dumps(reminder('b', '2026-03-18', '12:40'))}); renderReminders()")
+        self.assertEqual(self.chimes(), 0)
+
+    def test_sound_can_be_turned_off_and_stays_off(self):
+        self.open(reminder("a", "2026-03-18", "13:30"), reminder("b", "2026-03-18", "14:30"))
+        self.fake_audio()
+        self.open_calendar()
+        self.assertTrue(self.page.js("return document.getElementById('cal-sound').checked"), "on to begin with")
+        self.page.click("#cal-sound")
+        self.assertEqual(self.page.js("return localStorage['plain-notes:reminder-sound']"), "off")
+        self.set_clock(f"{NOW} + 31 * 60000")
+        self.assertEqual(self.chimes(), 0)
+        self.page.open("/index.html")
+        self.set_clock(NOW)
+        self.eval("handled.clear(); markAlertsSeen()")
+        self.fake_audio()
+        self.open_calendar()
+        self.assertFalse(self.page.js("return document.getElementById('cal-sound').checked"), "remembered")
+        self.page.click("#cal-sound")
+        self.assertEqual(self.chimes(), 1, "turning it on plays the chime, to show it works")
+        self.set_clock(f"{NOW} + 91 * 60000")
+        self.assertEqual(self.chimes(), 2)
+
+    def test_the_first_click_unlocks_sound_quietly(self):
+        self.open()
+        self.fake_audio()
+        self.assertEqual(self.page.js("return sounds"), [])
+        self.page.click("#calendar-button")
+        self.page.wait("return sounds.some((e) => e[0] === 'pause')")
+        self.assertEqual([e[0] for e in self.page.js("return sounds")], ["new", "play", "pause"])
+        self.assertEqual(self.page.js("return sounds[1][1]"), True, "muted, so no blip of the sound")
+        self.page.click("#cal-today")
+        self.assertEqual(len(self.page.js("return sounds")), 3, "once is enough")
+
+    def test_a_chime_the_browser_would_not_play_comes_at_the_next_click(self):
+        self.open(reminder("a", "2026-03-18", "13:30"))
+        self.fake_audio()
+        self.page.js("blocked[0] = true")
+        self.set_clock(f"{NOW} + 31 * 60000")
+        self.assertEqual(self.chimes(), 0)
+        self.page.js("blocked[0] = false")
+        self.page.click("#calendar-button")
+        self.page.wait("return sounds.some((e) => e[0] === 'play')")
+        self.assertEqual(self.chimes(), 1)
+        self.page.click("#cal-today")
+        self.assertEqual(self.chimes(), 1, "only once")
+
+    def test_works_where_there_is_no_sound(self):
+        self.open(reminder("a", "2026-03-18", "13:30"))
+        self.page.js("window.Audio = undefined")
+        self.set_clock(f"{NOW} + 31 * 60000")
+        self.assertEqual(self.page.js("return document.getElementById('calendar-badge').textContent"), "1")
+        self.page.click("#calendar-button")
+        self.assertTrue(self.page.js("return document.getElementById('calendar-dialog').open"))
 
     # ---- notifications ----
 

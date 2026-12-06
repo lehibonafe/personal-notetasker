@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" spellcheck="false">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,7 @@
       if (!session) document.documentElement.dataset.locked = "";
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
   <p id="problem" class="problem" role="alert" hidden></p>
@@ -188,6 +188,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
       <h2 id="calendar-title" aria-live="polite"></h2>
+      <label class="cal-sound"><input id="cal-sound" type="checkbox"> Sound</label>
       <button id="cal-today" type="button">Today</button>
       <button id="cal-close" class="icon" type="button" aria-label="Close" title="Close">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -272,7 +273,7 @@
   <script src="config.js?v=3"></script>
   <script src="sync.js?v=3"></script>
   <script src="tasks.js?v=7"></script>
-  <script src="reminders.js?v=2"></script>
+  <script src="reminders.js?v=5"></script>
   <script src="app.js?v=16"></script>
 </body>
 </html>

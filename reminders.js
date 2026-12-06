@@ -51,6 +51,97 @@ function alertOf(reminder, now = clock.now()) {
 
 const alerting = () => [...reminders.values()].filter((reminder) => alertOf(reminder) === "alert");
 
+/* ---------- Sound ---------- */
+
+const SOUND_KEY = "plain-notes:reminder-sound"; // "off" when turned off
+const soundOn = () => readSetting(SOUND_KEY) !== "off";
+
+// A short rising two-note chime as a WAV file, made here: no file to load, and it plays wherever
+// an audio element does, which is every browser and phone. Each note rises from silence and fades out, so it does not click.
+function chimeWav() {
+  const rate = 22050;
+  const notes = [[880, 0.16], [1318.51, 0.36]]; // pitch in Hz, length in seconds
+  const lengths = notes.map(([, seconds]) => Math.round(seconds * rate));
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const bytes = new Uint8Array(44 + total * 2);
+  const view = new DataView(bytes.buffer);
+  const text = (at, string) => [...string].forEach((letter, i) => view.setUint8(at + i, letter.charCodeAt(0)));
+  text(0, "RIFF");
+  view.setUint32(4, 36 + total * 2, true);
+  text(8, "WAVE");
+  text(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // plain PCM
+  view.setUint16(22, 1, true); // one channel
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  text(36, "data");
+  view.setUint32(40, total * 2, true);
+  let at = 44;
+  notes.forEach(([pitch], n) => {
+    for (let i = 0; i < lengths[n]; i++, at += 2) {
+      const t = i / rate;
+      const up = Math.min(1, i / (rate * 0.008));
+      const down = Math.min(1, (lengths[n] - i) / (rate * 0.03));
+      const wave = Math.sin(2 * Math.PI * pitch * t) + 0.25 * Math.sin(4 * Math.PI * pitch * t);
+      view.setInt16(at, Math.round(wave * up * down * Math.exp(-t * 5) * 14000), true);
+    }
+  });
+  return bytes;
+}
+
+function base64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+}
+
+let chime = null;          // the audio element, made when first needed
+let soundUnlocked = false; // whether the browser has let this page make sound
+let soundWaiting = false;  // a chime the browser would not play yet: it comes at the next click, tap or key
+
+function chimeElement() {
+  if (typeof Audio === "undefined") return null;
+  if (!chime) {
+    try { chime = new Audio("data:audio/wav;base64," + base64(chimeWav())); } catch { return null; }
+  }
+  return chime;
+}
+
+function playChime() {
+  const audio = chimeElement();
+  if (!audio) return;
+  try {
+    audio.muted = false;
+    audio.currentTime = 0;
+    Promise.resolve(audio.play()).then(() => { soundUnlocked = true; }, () => { soundWaiting = true; });
+  } catch {
+    soundWaiting = true;
+  }
+}
+
+// Browsers only allow sound after a click, tap or key press on the page. The first one plays the chime if it
+// was waiting, else a muted start and stop of it, which is enough to allow the later ones.
+function unlockSound() {
+  if (soundUnlocked) return;
+  if (soundWaiting) {
+    soundWaiting = false;
+    if (soundOn() && alerting().length) return playChime();
+  }
+  const audio = chimeElement();
+  if (!audio) return;
+  soundUnlocked = true;
+  const quiet = (unlocked) => { audio.muted = false; soundUnlocked = unlocked; };
+  try {
+    audio.muted = true; // so the start is never heard, whatever the sound
+    Promise.resolve(audio.play()).then(() => { audio.pause(); audio.currentTime = 0; quiet(true); }, () => quiet(false));
+  } catch {
+    quiet(false);
+  }
+}
+
 /* ---------- Notifications ---------- */
 
 // What each reminder's alert was last dealt with for: "<date> <time> <snoozed>", so a changed time or a snooze
@@ -78,11 +169,14 @@ function notifyAbout(reminder) {
 
 // A pop-up for each alert that has just begun.
 function notifyNew() {
+  let fresh = 0;
   for (const reminder of alerting()) {
     if (handled.get(reminder.id) === signatureOf(reminder)) continue;
     handled.set(reminder.id, signatureOf(reminder));
     notifyAbout(reminder);
+    fresh++;
   }
+  if (fresh && soundOn()) playChime(); // one chime, however many began together
 }
 
 const handleQuietly = (reminder) => handled.set(reminder.id, signatureOf(reminder));
@@ -140,16 +234,18 @@ const clockTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric",
 function drawBadge() {
   const count = alerting().length;
   $("calendar-badge").hidden = !count;
-  $("calendar-badge").textContent = count > 1 ? String(count) : "";
+  $("calendar-badge").textContent = count > 9 ? "9+" : String(count);
   label($("calendar-button"), count ? `Calendar, ${count} reminder${count === 1 ? "" : "s"} to look at` : "Calendar");
 }
 
 const dot = (kind) => el("span", `dot ${kind}`);
 
-// One dot for a day: red if anything alerts, grey if only snoozed ones wait.
+// One dot for a day: red if anything alerts (with how many, if several), grey if only snoozed ones wait.
 function dotFor(day) {
   const states = [...reminders.values()].filter((reminder) => reminder.date === day).map((reminder) => alertOf(reminder));
-  return states.includes("alert") ? dot("red") : states.includes("snoozed") ? dot("grey") : null;
+  const count = states.filter((state) => state === "alert").length;
+  if (count) return count > 1 ? el("span", "dot red", count > 9 ? "9+" : String(count)) : dot("red");
+  return states.includes("snoozed") ? dot("grey") : null;
 }
 
 function drawGrid() {
@@ -332,6 +428,12 @@ function undoDelete() {
 function startReminders() {
   markAlertsSeen();
   $("calendar-button").onclick = () => openCalendar();
+  $("cal-sound").checked = soundOn();
+  $("cal-sound").onchange = () => {
+    saveSetting(SOUND_KEY, $("cal-sound").checked ? "on" : "off");
+    if ($("cal-sound").checked) playChime(); // to show it works
+  };
+  for (const type of ["pointerup", "keydown", "touchend", "click"]) document.addEventListener(type, unlockSound, { passive: true });
   $("cal-prev").onclick = () => moveMonth(-1);
   $("cal-next").onclick = () => moveMonth(1);
   $("cal-today").onclick = () => selectDay(today());

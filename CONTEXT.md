@@ -21,7 +21,7 @@ A line of text with a date and a time, set in the calendar. It is neither a note
 _Avoid_: Event, alarm, appointment
 
 **Alert**:
-What a reminder does from one hour before its time until it is marked done or snoozed: a red dot, and a browser notification when the alert begins. A reminder made later than that alerts at once.
+What a reminder does from one hour before its time until it is marked done or snoozed: a red dot (with a number, where several alert at once), and a sound and a browser notification when the alert begins. A reminder made later than that alerts at once.
 _Avoid_: Due, overdue, notification (that is only the pop-up)
 
 **Snooze**:
