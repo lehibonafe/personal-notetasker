@@ -10,35 +10,36 @@
 @font-face { font-family: "IBM Plex Sans"; src: url("fonts/plex-sans.woff2") format("woff2"); font-style: normal; font-weight: 400 600; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/plex-mono-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-/* Themes: GitHub's Primer colours, light and dark. Green for the main button, blue for the focus ring and links,
-   coral for the chosen tab, yellow for search marks. Every text colour reaches WCAG AA. */
+/* Themes: black and white, light and dark. The interface is greys only; colour is left for code, text coloured
+   in a note, and red for delete. Every text colour reaches WCAG AA. */
 :root {
   color-scheme: light;
+  accent-color: var(--primary);
   --font-head: "Newsreader", Georgia, serif;
   --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --radius: 3px;
   --page: #ffffff;
-  --side: #f6f8fa;
-  --line: #d1d9e0;
-  --text: #1f2328;
-  --muted: #59636e;
-  --selected: #eff2f5;
-  --ring: #0969da;
-  --shadow: 0 1px 0 rgb(31 35 40 / 0.04);
-  --shadow-lg: 0 8px 24px rgb(66 74 83 / 0.12), 0 1px 3px rgb(31 35 40 / 0.12);
-  --button: #f6f8fa;
-  --button-hover: #eff2f5;
-  --primary: #1f883d;
-  --primary-hover: #1c8139;
-  --primary-border: #1a7f37;
+  --side: #f5f5f5;
+  --line: #d4d4d4;
+  --text: #171717;
+  --muted: #595959;
+  --selected: #ebebeb;
+  --ring: #171717;
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.04);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.12);
+  --button: #f5f5f5;
+  --button-hover: #ebebeb;
+  --primary: #171717;
+  --primary-hover: #333333;
+  --primary-border: #000000;
   --on-primary: #ffffff;
-  --tab-line: #fd8c73;
-  --found: #fff8c5;
-  --link: #0969da;
+  --tab-line: #171717;
+  --found: #d9d9d9;
+  --link: #171717;
   --danger: #d1242f;
   --on-danger: #ffffff;
-  --done: #1a7f37;
+  --done: #171717;
   --on-done: #ffffff;
   --red: #d1242f;
   --orange: #bc4c00;
@@ -46,9 +47,9 @@
   --blue: #0969da;
   --purple: #8250df;
   --pink: #bf3989;
-  --chip: #eff2f5;
-  --chip-warm: #fff8c5;
-  --chip-hot: #ffebe9;
+  --chip: #ebebeb;
+  --chip-warm: #d9d9d9;
+  --chip-hot: #c4c4c4;
   --code-comment: #59636e;
   --code-keyword: #cf222e;
   --code-string: #0a3069;
@@ -59,37 +60,37 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d1117;
-  --side: #151b23;
-  --line: #3d444d;
-  --text: #f0f6fc;
-  --muted: #9198a1;
-  --selected: #262c36;
-  --ring: #1f6feb;
+  --page: #111111;
+  --side: #181818;
+  --line: #3a3a3a;
+  --text: #ededed;
+  --muted: #a3a3a3;
+  --selected: #2a2a2a;
+  --ring: #ededed;
   --shadow: none;
-  --shadow-lg: 0 8px 24px rgb(1 4 9 / 0.75), 0 0 0 1px #3d444d;
-  --button: #212830;
-  --button-hover: #262c36;
-  --primary: #238636;
-  --primary-hover: #1f7a33;
-  --primary-border: #2ea043;
-  --on-primary: #ffffff;
-  --tab-line: #f78166;
-  --found: #4d3a0f;
-  --link: #4493f8;
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.75), 0 0 0 1px #3a3a3a;
+  --button: #222222;
+  --button-hover: #2a2a2a;
+  --primary: #ededed;
+  --primary-hover: #d4d4d4;
+  --primary-border: #ededed;
+  --on-primary: #111111;
+  --tab-line: #ededed;
+  --found: #4d4d4d;
+  --link: #ededed;
   --danger: #f85149;
-  --on-danger: #0d1117;
-  --done: #3fb950;
-  --on-done: #0d1117;
+  --on-danger: #111111;
+  --done: #ededed;
+  --on-done: #111111;
   --red: #f85149;
   --orange: #db6d28;
   --green: #3fb950;
   --blue: #4493f8;
   --purple: #ab7df8;
   --pink: #db61a2;
-  --chip: #262c36;
-  --chip-warm: #2e2611;
-  --chip-hot: #3a1d22;
+  --chip: #2a2a2a;
+  --chip-warm: #3d3d3d;
+  --chip-hot: #555555;
   --code-comment: #9198a1;
   --code-keyword: #ff7b72;
   --code-string: #a5d6ff;

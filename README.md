@@ -19,7 +19,7 @@ A plain, simple note-taking site. No account, no build step, no running costs.
 - Saves as you type
 - Trash, with undo
 - Light and dark themes, switched with the sun/moon button
-- GitHub's colours, in light and dark, with serif headings (Newsreader), IBM Plex Sans for text and IBM Plex Mono for code. The fonts come with the app, so it looks the same offline
+- Black and white, in light and dark, with serif headings (Newsreader), IBM Plex Sans for text and IBM Plex Mono for code. The fonts come with the app, so it looks the same offline
 - Shortcuts: Ctrl+K to search, Alt+N for a new note, Alt+Shift+N for a new folder, Ctrl+B and Ctrl+I for bold and italic, Ctrl+Enter to tick a checklist item (⌘ instead of Ctrl on a Mac)
 - Works on phones and computers
 
