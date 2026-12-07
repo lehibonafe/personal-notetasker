@@ -72,9 +72,15 @@ class Reminders(unittest.TestCase):
 
     # ---- the calendar ----
 
-    def test_button_is_next_to_the_profile_icon(self):
+    def test_button_sits_large_in_the_bottom_right_corner(self):
         self.open()
-        self.assertEqual(self.page.js("return document.getElementById('calendar-button').nextElementSibling.id"), "account")
+        right, bottom, width, icon, position = self.page.js("""const b = document.getElementById('calendar-button'), r = b.getBoundingClientRect();
+            return [innerWidth - r.right, innerHeight - r.bottom, r.width, b.querySelector('svg').getBoundingClientRect().width, getComputedStyle(b).position]""")
+        self.assertEqual(position, "fixed")
+        self.assertLessEqual(right, 32)
+        self.assertLessEqual(bottom, 32)
+        self.assertGreaterEqual(width, 52)
+        self.assertGreaterEqual(icon, 28)
         self.assertEqual(self.page.js("return document.getElementById('calendar-button').getAttribute('aria-label')"), "Calendar")
 
     def test_month_view_starts_on_monday_and_moves(self):
