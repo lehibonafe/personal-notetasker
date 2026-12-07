@@ -852,7 +852,7 @@ function boxView(node, copyText) {
   const update = (next) => {
     if (next.type !== node.type) return false;
     node = next;
-    label.textContent = node.attrs.language.trim() || "Code";
+    label.textContent = node.attrs.language.trim();
     return true;
   };
   update(node);

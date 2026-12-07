@@ -79,9 +79,9 @@ class Formatting(EditorTest):
         self.page.type("z")
         self.assertEqual(self.saved(), "```js\na\n```\nz")
 
-    def test_box_without_language_says_code(self):
+    def test_box_without_language_has_no_label(self):
         self.note("```\na\n```")
-        self.assertEqual(self.all(".code-bar span"), ["Code"])
+        self.assertEqual(self.all(".code-bar span"), [""])
 
     def test_open_fence_stays_plain(self):
         self.note()
