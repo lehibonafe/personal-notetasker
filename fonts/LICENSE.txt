@@ -1,6 +1,9 @@
 Newsreader (newsreader-*.woff2):
 Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 
+Source Serif 4 (source-serif-*.woff2):
+Copyright 2014 - 2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
 IBM Plex Sans and IBM Plex Mono (plex-*.woff2):
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
