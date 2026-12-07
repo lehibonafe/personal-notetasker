@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "deslop": {
+      "commit": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+      "computedHash": "104e1041830c5ad58da3805289a77dbba4eee7dd96d4547b3eaeecbd761618d8",
+      "skillPath": "cursor-team-kit/skills/deslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "188e8763e0e05713e7afa7d6795fe04271d3d52b",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "improve-codebase-architecture": {
+      "commit": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+      "computedHash": "5d69191136d3a0d622ff3a4a07dfa96ec286326380946b8a5e335d5cb6f6b8bc",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "commit": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+      "computedHash": "705eb32106f0fec9c9e9b4afccb6156f17f6e8829368e54cd5b53f10e4374340",
+      "skillPath": "cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
