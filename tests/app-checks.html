@@ -34,7 +34,7 @@ const tiles=()=>[...d.querySelectorAll('#body .file')];const drop1=t=>{const e=w
 {$('new-note').click();await w8();const src='Run `npm ci` or ``npm test`` first.\n```js\nconst a = `x${1}`;\n  if (a < 2) {}\n```\nafter <b>it</b>\n```one\nliner```\n```quick```\nopen ``` end';
 const B=$('body'),blk=()=>[...B.querySelectorAll('pre code')].map(x=>x.textContent),inl=()=>[...B.querySelectorAll('.code-inline')].map(x=>x.textContent);
 type('body',src);ok('inline code',JSON.stringify(inl())==='["npm ci","npm test"]');
-ok('blocks',JSON.stringify(blk())===JSON.stringify(['const a = `x${1}`;\n  if (a < 2) {}','liner','quick'])&&B.querySelector('.code-bar span').textContent==='js');
+ok('blocks',JSON.stringify(blk())===JSON.stringify(['const a = `x${1}`;\n  if (a < 2) {}','liner','quick'])&&!B.querySelector('.code-bar')&&!!B.querySelector('.code-block .copy-code'));
 ok('rest literal, no html',B.textContent.includes('open ``` end')&&B.textContent.includes('after <b>it</b>')&&!B.querySelector('b'));
 ok('list has no backticks',items().some(x=>x.textContent.includes('Run npm ci or npm test first.')));
 $('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash shows code',blk().length===3);$('delete-forever').click();await w8();v('All').click();}
@@ -65,8 +65,8 @@ await nav('/index.html?3');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok(
 
 const H=()=>d.documentElement.dataset,bg=()=>w.getComputedStyle(d.body).backgroundColor;
 ok('theme follows system by default',H().theme===(w.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')&&!localStorage['plain-notes:theme']);
-if(H().theme==='dark')$('theme').click();ok('light bg',bg()==='rgb(247, 248, 246)'&&$('theme').title==='Switch to dark theme');
-$('theme').click();ok('dark bg',bg()==='rgb(14, 17, 19)'&&$('theme').getAttribute('aria-label')==='Switch to light theme');
+if(H().theme==='dark')$('theme').click();ok('light bg',bg()==='rgb(255, 255, 255)'&&$('theme').title==='Switch to dark theme');
+$('theme').click();ok('dark bg',bg()==='rgb(13, 17, 23)'&&$('theme').getAttribute('aria-label')==='Switch to light theme');
 const ev=(t,o)=>{const e=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:true,...o});t.dispatchEvent(e);return e};
 items()[0].click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
 ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activeElement===$('search'));

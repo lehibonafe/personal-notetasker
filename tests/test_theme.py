@@ -115,7 +115,9 @@ class Theme(unittest.TestCase):
         light = [wanted for _, _, wanted in self.compare()]
         self.open("dark")
         dark = [wanted for _, _, wanted in self.compare()]
-        self.assertEqual([u for u, a, b in zip(USES, light, dark) if a == b], [])
+        # The main button's text is white in both, as on GitHub.
+        same = [u for u, a, b in zip(USES, light, dark) if a == b and u != ("#new-note", "color", "--on-primary")]
+        self.assertEqual(same, [])
 
     def test_text_is_easy_to_read_in_both_themes(self):
         for theme in ("light", "dark"):
@@ -125,8 +127,27 @@ class Theme(unittest.TestCase):
             for (fg, bg), (shown, under) in zip(READ_ON, pairs):
                 self.assertGreaterEqual(round(contrast(shown, under), 2), 4.5, f"{theme}: {fg} on {bg} ({shown} on {under})")
 
-    def test_only_the_signal_is_amber(self):
-        # Amber is for the main button, the focus ring and the tab line; nothing else may look like it.
+    def test_github_colours(self):
+        # GitHub's Primer colours: light, and dark default.
+        wanted = {
+            "light": {"--page": "rgb(255, 255, 255)", "--text": "rgb(31, 35, 40)", "--link": "rgb(9, 105, 218)",
+                      "--primary": "rgb(31, 136, 61)", "--code-keyword": "rgb(207, 34, 46)"},
+            "dark": {"--page": "rgb(13, 17, 23)", "--text": "rgb(240, 246, 252)", "--link": "rgb(68, 147, 248)",
+                     "--primary": "rgb(35, 134, 54)", "--code-keyword": "rgb(255, 123, 114)"},
+        }
+        for theme, colours in wanted.items():
+            self.open(theme)
+            shown = self.page.js(RESOLVE + """const out = arguments[0].map((name) => resolve(name, "color"));
+                probe.remove(); return out;""", list(colours))
+            self.assertEqual(dict(zip(colours, shown)), colours, theme)
+
+    def test_note_text_is_small(self):
+        self.open("light")
+        sizes = self.page.js("""return ["#body", "#body pre"].map((s) => getComputedStyle(document.querySelector(s)).fontSize)""")
+        self.assertEqual(sizes, ["14px", "12px"])
+
+    def test_nothing_else_looks_like_the_focus_ring(self):
+        # The focus ring's colour marks where you are; search marks, keywords and chips must not look like it.
         others = ["--found", "--code-keyword", "--chip-warm"]
         for theme in ("light", "dark"):
             self.open(theme)

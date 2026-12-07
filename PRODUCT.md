@@ -40,7 +40,7 @@ Notes is owned completely by the person using it. It is free to run, with no acc
 
 ## Brand Commitments
 
-- **Its own look, "Signal"** (chosen 2026-12-07, replacing an earlier GitHub look for the sake of personality): graphite and ink with one amber signal colour, mint for done, coral for warnings; serif headings (Newsreader) with IBM Plex Sans and IBM Plex Mono, bundled; sharp 3px corners. Light and dark versions. Every text colour meets WCAG AA. The look should feel like the owner's own app, not like any other product.
+- **GitHub's colours** (chosen 2026-12-07, replacing the "Signal" amber look): Primer light and dark colours, green for the main button, blue for links and the focus ring; serif headings (Newsreader) with IBM Plex Sans and IBM Plex Mono, bundled; sharp 3px corners. Every text colour meets WCAG AA.
 - The name is "Notes". The interface copy is plain, short and literal (for example "New note", "Delete all done tasks", "Restore from a backup…").
 
 ## Evidence on Hand

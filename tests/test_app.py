@@ -179,8 +179,8 @@ class App(unittest.TestCase):
         self.page.click("#body pre")
         self.page.type("X")
         self.assertEqual(self.bodies(), ["```\na\n```"])
-        self.page.click("#body .code-bar button")
-        self.page.wait("return document.querySelector('#body .code-bar button').textContent === 'Copied'")
+        self.page.click("#body .copy-code")
+        self.page.wait("return document.querySelector('#body .copy-code').title === 'Copied'")
 
     def paste_image(self):
         self.page.js("""const canvas = document.createElement("canvas"); canvas.width = 300; canvas.height = 120;
