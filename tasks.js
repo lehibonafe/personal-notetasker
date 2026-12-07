@@ -165,7 +165,7 @@ function deleteEdited() {
 
 // Drawn like the notes' icons. The stroke is thicker because they are smaller, so the lines look as heavy.
 const TASK_ICON = (path, size = 16) =>
-  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 
 const LABEL_ICONS = {
   todo: '<circle cx="12" cy="12" r="8.5"/>',
@@ -189,13 +189,13 @@ const byText = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base", nu
 // The table's columns. Those with a compare can be sorted by; what is empty always comes last.
 const COLUMNS = [
   { key: "text", name: "Tasks", icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6.5"/>', compare: (a, b) => byText(a.text, b.text) },
-  { key: "due", name: "Deadline", icon: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', empty: (task) => !task.due,
+  { key: "due", name: "Deadline", icon: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', empty: (task) => !task.due,
     compare: (a, b) => `${a.due} ${a.time || "24"}`.localeCompare(`${b.due} ${b.time || "24"}`) },
   { key: "status", name: "Status", icon: LABEL_ICONS.doing,
     compare: (a, b) => order(STATUSES)(a.status) - order(STATUSES)(b.status) },
   { key: "priority", name: "Priority", icon: '<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>', empty: (task) => !task.priority,
     compare: (a, b) => order(PRIORITIES)(a.priority) - order(PRIORITIES)(b.priority) },
-  { key: "notes", name: "Notes", icon: '<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/>' },
+  { key: "notes", name: "Notes", icon: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>' },
 ];
 
 let taskView = "table";

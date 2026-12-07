@@ -150,6 +150,26 @@ class Theme(unittest.TestCase):
         for selector, radius in corners:
             self.assertEqual(radius, "3px", selector)
 
+    def test_icons_are_rounded(self):
+        # Rounded: lines of 2px or more with round ends and joins, and boxes with rounded corners.
+        self.open("light")
+        lines = self.page.js("""return [...document.querySelectorAll('svg[stroke="currentColor"]')]
+            .filter((s) => !s.closest('[aria-label="Line width"]'))  // these show each width, so they differ on purpose
+            .map((s) =>
+            [s.closest("[id]")?.id || s.parentElement.className, s.getAttribute("stroke-width"), s.getAttribute("stroke-linecap"), s.getAttribute("stroke-linejoin")])""")
+        self.assertGreater(len(lines), 20)
+        for where, width, cap, join in lines:
+            self.assertGreaterEqual(float(width), 2, where)
+            self.assertEqual(cap, "round", where)
+            self.assertIn(join, ("round", None), where)
+        boxes = self.page.js("""return ["#calendar-button", "#backup", "#trash", "#draw", ".folder-icon"].map((s) =>
+            [s, !!document.querySelector(s).querySelector("rect[rx], path[d*='a']")])""")
+        for selector, rounded in boxes:
+            self.assertTrue(rounded, selector)
+        # Icons drawn by scripts, some only when their panel opens.
+        for name in ("index.html", "app.js", "tasks.js", "editor.js", "draw.js"):
+            self.assertNotIn('stroke-width="1.75"', (ROOT / name).read_text(), name)
+
     def test_bundled_fonts(self):
         self.open("light")
         families = self.page.js("""return ["body", "#body pre code", "#title", ".brand h1", "#body h2", "#tasks-heading"].map(
