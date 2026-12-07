@@ -66,6 +66,20 @@ def luminance(rgb):
     return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 
 
+def hue(rgb):
+    r, g, b = [int(n) / 255 for n in re.findall(r"\d+", rgb)[:3]]
+    high, low = max(r, g, b), min(r, g, b)
+    if high == low:
+        return 0
+    if high == r:
+        h = (g - b) / (high - low) % 6
+    elif high == g:
+        h = (b - r) / (high - low) + 2
+    else:
+        h = (r - g) / (high - low) + 4
+    return h * 60
+
+
 def contrast(a, b):
     high, low = sorted((luminance(a), luminance(b)), reverse=True)
     return (high + 0.05) / (low + 0.05)
@@ -111,6 +125,17 @@ class Theme(unittest.TestCase):
             for (fg, bg), (shown, under) in zip(READ_ON, pairs):
                 self.assertGreaterEqual(round(contrast(shown, under), 2), 4.5, f"{theme}: {fg} on {bg} ({shown} on {under})")
 
+    def test_only_the_signal_is_amber(self):
+        # Amber is for the main button, the focus ring and the tab line; nothing else may look like it.
+        others = ["--found", "--code-keyword", "--chip-warm"]
+        for theme in ("light", "dark"):
+            self.open(theme)
+            signal, *colours = self.page.js(RESOLVE + """const out = arguments[0].map((name) => resolve(name, "color"));
+                probe.remove(); return out;""", ["--ring"] + others)
+            for name, colour in zip(others, colours):
+                apart = abs(hue(colour) - hue(signal)) % 360
+                self.assertGreaterEqual(min(apart, 360 - apart), 30, f"{theme}: {name} ({colour}) looks like the signal ({signal})")
+
     def test_chosen_task_view_is_only_underlined(self):
         self.open("light")
         chosen, other = (self.page.js(f"""const s = getComputedStyle(document.querySelector(".tasks-views [aria-pressed='{p}']"));
@@ -120,7 +145,7 @@ class Theme(unittest.TestCase):
 
     def test_corners_are_sharp(self):
         self.open("light")
-        corners = self.page.js("""return ["#new-note", "#search", "#tasks-clear", ".code-block", ".chip:not(.pill)"].map(
+        corners = self.page.js("""return ["#new-note", "#search", "#tasks-clear", ".code-block", ".status-todo", ".priority-high"].map(
             (s) => [s, getComputedStyle(document.querySelector(s)).borderTopLeftRadius])""")
         for selector, radius in corners:
             self.assertEqual(radius, "3px", selector)

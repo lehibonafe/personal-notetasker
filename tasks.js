@@ -180,7 +180,6 @@ const LABEL_ICONS = {
 function labelChip(className, value, text) {
   const chip = el("span", `chip ${className}-${value || "none"}`, text);
   if (value) chip.insertAdjacentHTML("afterbegin", TASK_ICON(LABEL_ICONS[value], 14));
-  if (className === "status") chip.classList.add("pill");
   return chip;
 }
 

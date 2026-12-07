@@ -10,8 +10,8 @@
 @font-face { font-family: "IBM Plex Sans"; src: url("fonts/plex-sans.woff2") format("woff2"); font-style: normal; font-weight: 400 600; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/plex-mono-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-/* Themes: "Signal". Graphite and ink, one amber signal colour for the main button and the chosen tab,
-   mint for done, coral for warnings, blue for links. Dark and light; every text colour reaches WCAG AA. */
+/* Themes: "Signal". Graphite and ink, one amber signal colour for the main button, the focus ring and the chosen tab,
+   mint for done, coral for warnings, blue for links and search marks. Dark and light; every text colour reaches WCAG AA. */
 :root {
   color-scheme: light;
   --font-head: "Newsreader", Georgia, serif;
@@ -34,7 +34,7 @@
   --primary-border: #000000;
   --on-primary: #ffb224;
   --tab-line: #b06700;
-  --found: #ffe39a;
+  --found: #cfe0ff;
   --link: #2350c4;
   --danger: #b4321f;
   --on-danger: #ffffff;
@@ -47,10 +47,10 @@
   --purple: #7a3fc4;
   --pink: #b02a68;
   --chip: #e1e5e2;
-  --chip-warm: #fbe3b0;
+  --chip-warm: #e6defa;
   --chip-hot: #f9d6cf;
   --code-comment: #5c6468;
-  --code-keyword: #995000;
+  --code-keyword: #b02a68;
   --code-string: #0e6b4f;
   --code-constant: #a8361e;
   --code-entity: #2350c4;
@@ -75,7 +75,7 @@
   --primary-border: #ffb224;
   --on-primary: #1a1300;
   --tab-line: #ffb224;
-  --found: #4f3b0b;
+  --found: #24406e;
   --link: #8ab4ff;
   --danger: #ff7a6b;
   --on-danger: #1a0805;
@@ -88,10 +88,10 @@
   --purple: #c4a2ff;
   --pink: #ff85b8;
   --chip: #23292d;
-  --chip-warm: #4a360a;
+  --chip-warm: #322a4a;
   --chip-hot: #4d221d;
   --code-comment: #848e93;
-  --code-keyword: #ffb224;
+  --code-keyword: #ff8fa3;
   --code-string: #5ee3a8;
   --code-constant: #ff8f6b;
   --code-entity: #8ab4ff;
