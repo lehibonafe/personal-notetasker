@@ -52,6 +52,35 @@ class App(unittest.TestCase):
         self.assertEqual(self.bodies(), ["# Plan\n- milk\n- eggs"])
         self.assertIn("Planmilk eggs", self.page.js("return document.querySelector('#list').textContent"))
 
+    def test_folder_buttons_on_a_touch_screen(self):
+        self.start()
+        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "A very long folder name that goes on and on" }])""")
+        self.page.open("/tests/blank.html")
+        self.page.touch(True)
+        try:
+            self.page.open("/index.html")
+            self.assertTrue(self.page.js("return matchMedia('(hover: none)').matches"))
+            shown, name_end, buttons_start = self.page.js("""const box = (s) => document.querySelector(s).getBoundingClientRect();
+                return [[...document.querySelectorAll(".folder-kebab, .folder-add")].map((b) => getComputedStyle(b).opacity),
+                        box("[data-key=a] .name").right, box(".folder-add").left]""")
+            self.assertEqual(shown, ["1", "1"])
+            self.assertLessEqual(name_end, buttons_start, "the name stops before the + and the kebab")
+        finally:
+            self.page.touch(False)
+
+    def test_touch_screen_sizes(self):
+        self.start()
+        self.page.open("/tests/blank.html")
+        self.page.touch(True)
+        try:
+            self.page.open("/index.html")
+            sizes = self.page.js("""const s = (q) => getComputedStyle(document.querySelector(q));
+                return [s("#search").fontSize, s("#search").minHeight, s(".view").minHeight, s(".add-folder").minHeight]""")
+            # 16px text, or iPhones zoom in on the search box; rows tall enough to tap
+            self.assertEqual(sizes, ["16px", "36px", "40px", "40px"])
+        finally:
+            self.page.touch(False)
+
     def test_kebab_shows_only_on_its_folder(self):
         self.start()
         self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "A" }, { id: "b", name: "B" }])""")

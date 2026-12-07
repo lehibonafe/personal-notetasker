@@ -84,7 +84,8 @@ class Page:
             self.firefox = subprocess.Popen(
                 ["firefox", "--headless", "--marionette", "--remote-allow-system-access", "--no-remote",
                  "--profile", str(profile), "about:blank"],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"})
             self._connect()
         except BaseException:
             self.close()
@@ -128,6 +129,15 @@ class Page:
 
     def js(self, script, *args):
         return self.command("WebDriver:ExecuteScript", {"script": script, "args": list(args), "sandbox": None})
+
+    def touch(self, on):
+        """Makes the page see a touch screen (no hover) or, with on=False, the usual mouse."""
+        self.command("Marionette:SetContext", {"value": "chrome"})
+        try:
+            for name in ("ui.primaryPointerCapabilities", "ui.allPointerCapabilities"):
+                self.js(f'Services.prefs.setIntPref("{name}", {1 if on else 6})')
+        finally:
+            self.command("Marionette:SetContext", {"value": "content"})
 
     def wait(self, script, seconds=5):
         end = time.time() + seconds

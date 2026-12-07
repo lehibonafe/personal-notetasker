@@ -65,8 +65,8 @@ await nav('/index.html?3');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok(
 
 const H=()=>d.documentElement.dataset,bg=()=>w.getComputedStyle(d.body).backgroundColor;
 ok('theme follows system by default',H().theme===(w.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')&&!localStorage['plain-notes:theme']);
-if(H().theme==='dark')$('theme').click();ok('light bg',bg()==='rgb(255, 255, 255)'&&$('theme').title==='Switch to dark theme');
-$('theme').click();ok('dark bg',bg()==='rgb(13, 17, 23)'&&$('theme').getAttribute('aria-label')==='Switch to light theme');
+if(H().theme==='dark')$('theme').click();ok('light bg',bg()==='rgb(247, 248, 246)'&&$('theme').title==='Switch to dark theme');
+$('theme').click();ok('dark bg',bg()==='rgb(14, 17, 19)'&&$('theme').getAttribute('aria-label')==='Switch to light theme');
 const ev=(t,o)=>{const e=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:true,...o});t.dispatchEvent(e);return e};
 items()[0].click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
 ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activeElement===$('search'));
