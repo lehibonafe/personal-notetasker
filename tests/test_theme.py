@@ -120,7 +120,7 @@ class Theme(unittest.TestCase):
 
     def test_corners_are_sharp(self):
         self.open("light")
-        corners = self.page.js("""return ["#new-note", "#search", "#tasks-clear", ".code-block", ".chip:not(.pill)"].map(
+        corners = self.page.js("""return ["#new-note", "#search", "#tasks-clear", ".code-block", ".status-todo", ".priority-high"].map(
             (s) => [s, getComputedStyle(document.querySelector(s)).borderTopLeftRadius])""")
         for selector, radius in corners:
             self.assertEqual(radius, "3px", selector)
