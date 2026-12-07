@@ -218,9 +218,9 @@ const PLUS_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 const KEBAB_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.75"/><circle cx="10" cy="10" r="1.75"/><circle cx="10" cy="16" r="1.75"/></svg>';
 
 const FOLDER_ICON = (path) =>
-  `<svg class="folder-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
-const CLOSED_FOLDER = FOLDER_ICON('<path d="M3 19V5.5h6l2 2.5h10v11z"/>');
-const OPEN_FOLDER = FOLDER_ICON('<path d="M3 19V5.5h6l2 2.5h8v3"/><path d="M3 19l3.5-8H22l-3.5 8z"/>');
+  `<svg class="folder-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const CLOSED_FOLDER = FOLDER_ICON('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
+const OPEN_FOLDER = FOLDER_ICON('<path d="M3 17V7a2 2 0 0 1 2-2h4l2 2.5h6a2 2 0 0 1 2 2V11"/><path d="M3 17l2.6-5.2A1.5 1.5 0 0 1 7 11h14l-2.6 6.2A3 3 0 0 1 15.6 19H5a2 2 0 0 1-2-2z"/>');
 
 function renderViews() {
   closeFolderMenu();

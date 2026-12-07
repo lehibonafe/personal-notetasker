@@ -300,7 +300,7 @@ function labelBox(shape, text) {
 /* ---------- The drawing pad ---------- */
 
 const PAD_ICON = (path) =>
-  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 
 const TOOLS = [
   ["select", "Select", "v", '<path d="M5 3.5l14 7-6 2-2.5 6z"/>'],
@@ -389,7 +389,7 @@ function createDrawPad(dialog, { onDone }) {
   const editGroup = group("Edit");
   const undoButton = button(editGroup, "Undo (Ctrl+Z)", PAD_ICON('<path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H8"/>'), () => step(past, future));
   const redoButton = button(editGroup, "Redo (Ctrl+Y)", PAD_ICON('<path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h6"/>'), () => step(future, past));
-  const deleteButton = button(editGroup, "Delete what is selected (Delete)", PAD_ICON('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'), () => removeShapes(selected));
+  const deleteButton = button(editGroup, "Delete what is selected (Delete)", PAD_ICON('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v5M14 11v5"/>'), () => removeShapes(selected));
   const zoomGroup = group("Zoom");
   button(zoomGroup, "Zoom out (Ctrl+-)", PAD_ICON('<path d="M5 12h14"/>'), () => zoomBy(1 / 1.25));
   const zoomButton = button(zoomGroup, "Show everything (Ctrl+0)", "", () => showAll());

@@ -610,8 +610,8 @@ async function copyFrom(button, text, copyText, show) {
 }
 
 const ICON = (path) =>
-  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
-const COPY_ICON = ICON('<path d="M9 9h11v11H9z"/><path d="M15 9V4H4v11h5"/>');
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const COPY_ICON = ICON('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>');
 const DONE_ICON = ICON('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 
 function copySpot(copyText, active) {
