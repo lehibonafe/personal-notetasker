@@ -610,25 +610,32 @@ async function copyFrom(button, text, copyText, show) {
 }
 
 const ICON = (path) =>
-  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const COPY_ICON = ICON('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>');
 const DONE_ICON = ICON('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+
+// The copy button of code, in a line or in a box: an icon that turns into a tick once copied.
+function copyButton(className) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.show = (result) => {
+    button.innerHTML = result === "Copied" ? DONE_ICON : COPY_ICON;
+    button.title = result || "Copy code";
+    button.setAttribute("aria-label", button.title);
+    button.classList.toggle("copied", result === "Copied");
+  };
+  button.show(null);
+  button.onmousedown = (event) => event.preventDefault(); // keeps the cursor where it is
+  return button;
+}
 
 function copySpot(copyText, active) {
   return (view, getPos) => {
     const spot = document.createElement("span");
     spot.className = active ? "copy-spot active" : "copy-spot";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "copy-inline";
-    const show = (result) => {
-      button.innerHTML = result === "Copied" ? DONE_ICON : COPY_ICON;
-      button.title = result || "Copy code";
-      button.setAttribute("aria-label", button.title);
-    };
-    show(null);
-    button.onmousedown = (event) => event.preventDefault(); // keeps the cursor where it is
-    button.onclick = () => copyFrom(button, view.state.doc.resolve(getPos()).nodeBefore.text, copyText, show);
+    const button = copyButton("copy-button copy-inline");
+    button.onclick = () => copyFrom(button, view.state.doc.resolve(getPos()).nodeBefore.text, copyText, button.show);
     spot.append(button);
     return spot;
   };
@@ -834,34 +841,20 @@ const showPlaceholder = (placeholder) => new PM.Plugin({
 function boxView(node, copyText) {
   const dom = document.createElement("div");
   dom.className = "code-block";
-  const bar = document.createElement("div");
-  bar.className = "code-bar";
-  bar.contentEditable = "false";
-  const label = document.createElement("span");
-  const copy = document.createElement("button");
-  copy.type = "button";
-  copy.textContent = "Copy";
-  copy.onclick = () => copyFrom(copy, node.textContent, copyText, (result) => { copy.textContent = result || "Copy"; });
-  bar.append(label, copy);
+  const copy = copyButton("copy-button copy-code");
+  copy.contentEditable = "false";
+  copy.onclick = () => copyFrom(copy, node.textContent, copyText, copy.show);
   const pre = document.createElement("pre");
   const contentDOM = document.createElement("code");
   contentDOM.spellcheck = false;
   pre.append(contentDOM);
-  dom.append(bar, pre);
-
-  const update = (next) => {
-    if (next.type !== node.type) return false;
-    node = next;
-    label.textContent = node.attrs.language.trim();
-    return true;
-  };
-  update(node);
+  dom.append(copy, pre);
   return {
     dom,
     contentDOM,
-    update,
-    stopEvent: (event) => bar.contains(event.target),
-    ignoreMutation: (mutation) => bar.contains(mutation.target),
+    update: (next) => next.type === node.type && Boolean(node = next),
+    stopEvent: (event) => copy.contains(event.target),
+    ignoreMutation: (mutation) => copy.contains(mutation.target),
   };
 }
 

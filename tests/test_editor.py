@@ -75,13 +75,36 @@ class Formatting(EditorTest):
         self.assertEqual(self.boxes(), [])
         self.page.type(ENTER)
         self.assertEqual(self.boxes(), ["a"])
-        self.assertEqual(self.all(".code-bar span"), ["js"])
         self.page.type("z")
         self.assertEqual(self.saved(), "```js\na\n```\nz")
 
-    def test_box_without_language_has_no_label(self):
-        self.note("```\na\n```")
-        self.assertEqual(self.all(".code-bar span"), [""])
+    def test_box_has_a_copy_button_and_no_bar(self):
+        self.note("```js\na\n```")
+        self.assertEqual(self.all(".code-bar"), [])
+        self.assertEqual(self.page.js("return document.querySelectorAll('#body .code-block .copy-code').length"), 1)
+
+    def test_box_copy_button_shows_on_hover(self):
+        self.note("```\na\n```\nafter")
+        visibility = "return getComputedStyle(document.querySelector('#body .copy-code')).visibility"
+        self.assertEqual(self.page.js(visibility), "hidden")
+        self.page.click("#body pre")
+        self.page.wait(visibility + " === 'visible'")
+
+    def test_copy_buttons_look_alike_and_turn_green(self):
+        self.note("run `git pull` now\n```\na\n```")
+        self.page.js("document.head.append(Object.assign(document.createElement('style'), { textContent: '* { transition: none !important }' }))")
+        done = self.page.js("""const probe = document.body.appendChild(document.createElement("i"));
+            probe.style.color = "var(--done)"; const done = getComputedStyle(probe).color; probe.remove(); return done""")
+        looks = []
+        for button in ("copy-code", "copy-inline"):
+            if button == "copy-inline":
+                self.page.move(*self.page.js("const r = document.querySelector('#body .code-inline').getBoundingClientRect(); return [r.x + 5, r.y + 5]"))
+            self.page.click("#body ." + button)
+            self.page.wait(f"return document.querySelector('#body .{button}').title === 'Copied'")
+            looks.append(self.page.js("""const s = getComputedStyle(document.querySelector("#body ." + arguments[0]));
+                return [s.width, s.height, s.color, s.borderTopLeftRadius]""", button))
+        self.assertEqual(looks[0], looks[1])
+        self.assertEqual(looks[0][:3], ["28px", "28px", done])
 
     def test_open_fence_stays_plain(self):
         self.note()
@@ -463,15 +486,15 @@ class CopyAndPaste(EditorTest):
 
     def test_copy_box(self):
         self.note("```js\nlet a = `x`;\n  b();\n```")
-        self.page.click("#body .code-bar button")
-        self.page.wait("return document.querySelector('#body .code-bar button').textContent === 'Copied'")
+        self.page.click("#body .copy-code")
+        self.page.wait("return document.querySelector('#body .copy-code').title === 'Copied'")
         self.assertEqual(self.pasted_elsewhere(), "let a = `x`;\n  b();")
 
     def test_copy_after_editing_the_box(self):
         self.note("```\na\n```", at=2)
         self.page.type("b")
-        self.page.click("#body .code-bar button")
-        self.page.wait("return document.querySelector('#body .code-bar button').textContent === 'Copied'")
+        self.page.click("#body .copy-code")
+        self.page.wait("return document.querySelector('#body .copy-code').title === 'Copied'")
         self.assertEqual(self.pasted_elsewhere(), "ab")
 
     def test_copy_inline_icon(self):
@@ -491,8 +514,8 @@ class CopyAndPaste(EditorTest):
 
     def test_copy_works_when_read_only(self):
         self.note("```\na\n```", read_only=True)
-        self.page.click("#body .code-bar button")
-        self.page.wait("return document.querySelector('#body .code-bar button').textContent === 'Copied'")
+        self.page.click("#body .copy-code")
+        self.page.wait("return document.querySelector('#body .copy-code').title === 'Copied'")
         self.assertEqual(self.pasted_elsewhere(), "a")
 
     def test_icon_does_not_move_text(self):
