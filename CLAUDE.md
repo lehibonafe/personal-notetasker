@@ -23,7 +23,7 @@ There is no linter or formatter.
 
 ## Architecture
 
-Classic scripts sharing one global scope, loaded in this order: `vendor/prosemirror.js` (global `PM`) → `code-text.js` → `highlight.js` → `editor.js` → `contents.js` → `draw.js` → `config.js` (global `SYNC`) → `sync.js` → `tasks.js` → `app.js`. `app.js` is last and wires everything together. Its helpers (`$`, `el`, …) are also used by `tasks.js`. The lower modules deliberately know nothing about notes or storage:
+Classic scripts sharing one global scope, loaded in this order: `vendor/prosemirror.js` (global `PM`) → `code-text.js` → `highlight.js` → `editor.js` → `contents.js` → `draw.js` → `config.js` (global `SYNC`) → `sync.js` → `tasks.js` → `reminders.js` → `app.js`. `app.js` is last and wires everything together. Its helpers (`$`, `el`, …) are also used by `tasks.js`. The lower modules deliberately know nothing about notes or storage:
 
 - **`code-text.js`: the note format.** A note's body is stored as plain text with light markup, and this file converts text to blocks and back:
   - code in backticks or ``` fences
@@ -39,7 +39,8 @@ Classic scripts sharing one global scope, loaded in this order: `vendor/prosemir
 - **`draw.js`: drawings.** The full-screen drawing pad. A drawing is a JSON list of shapes, saved as a file and shown in the note through `{file:id}`.
 - **`sync.js`: sync.** `createSync({url, key, items, receive, keepBoth, files, …})` signs in with Google through Supabase (PKCE) and keeps generic *items* (id plus text) the same as one Supabase `items` table. Each item carries a `rev`. An upload names the rev it replaces, so a change made elsewhere is never overwritten: the two versions are kept side by side through `keepBoth`, which makes the "(other copy)" notes. File contents go to Supabase Storage. Schema: `docs/supabase.sql`.
 - **`tasks.js`: tasks.** The tasks panel, shown as a table or as a board grouped by status. Each task is stored under its own `plain-notes:task:<id>` key.
-- **`app.js`: everything else.** Notes, folders, the sidebar, search, trash, backup and restore, keyboard shortcuts, and `createAppSync()`, which connects `sync.js` to notes, folders, tasks and files.
+- **`reminders.js`: reminders and the calendar.** A reminder is text, a date and a time, stored under `plain-notes:reminder:<id>`. `alertOf` says whether it is `waiting`, `alert` (from an hour before its time until marked done or snoozed), `snoozed` or `done`; `renderReminders()` redraws the header dot and the open calendar, and runs every 30 s. A chime (a WAV file the code makes itself, played through an `Audio` element) and a browser notification go out when an alert begins while the page is open; browsers only allow sound after a click, tap or key press, which `unlockSound` waits for. `clock.now` is the time everything is judged by, so tests can set it.
+- **`app.js`: everything else.** Notes, folders, the sidebar, search, trash, backup and restore, keyboard shortcuts, and `createAppSync()`, which connects `sync.js` to notes, folders, tasks, reminders and files.
 
 **State and rendering.** `app.js` holds module-level state: `notes` (a Map), `folders`, `view` (the last folder clicked), `viewShown` (whether it's expanded; folders start closed), `query`, and `openId` (the open note, which is also the URL hash). `render()` redraws the tabs, sidebar, note list, editor and tasks from that state. The browser's Back button works through `hashchange` and `followAddress()`.
 

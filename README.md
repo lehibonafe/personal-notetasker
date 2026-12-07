@@ -15,6 +15,7 @@ A plain, simple note-taking site. No account, no build step, no running costs.
 - Notes on the left, the open note in the middle, tasks on the right. Click a folder to drop down its notes. Phones show notes and tasks as two tabs
 - Backup and restore: the arrow button at the top right saves everything, photos, files and drawings included, as one file you can keep elsewhere
 - Tasks: a table with a deadline, status, priority and notes, or a board with a column per status. Click a task to change it, a column's name to sort by it. The arrows button gives tasks the full width. Search does not look in tasks
+- Reminders: the calendar button, next to your profile icon, opens a month view (weeks start on Monday). Click a day, write a reminder and set a time. From an hour before that time it shows a red dot, on the day and on the button, with the number of reminders to look at, and a sound and a browser notification come if the app is open. Tick it done, or snooze it for 10 minutes, an hour or a day. The sound works in any browser or phone, but browsers only allow sound after you have clicked, tapped or pressed a key on the page once (if it was blocked, it plays at your next click), a phone on silent stays silent, and the Sound box in the calendar turns it off. Notifications need the site's web address (https) or `localhost`, and the browser asks for permission the first time you save a reminder
 - Saves as you type
 - Trash, with undo
 - Light and dark themes, switched with the sun/moon button
@@ -97,6 +98,7 @@ here comes back as a copy beside yours, so nothing you have written is overwritt
 | `style.css` | Colours, type, layout |
 | `app.js` | Everything the app does |
 | `tasks.js` | The tasks |
+| `reminders.js` | Reminders and the calendar: the red dots, snoozing and notifications |
 | `config.js` | Your Supabase project, for sign-in and syncing. Empty means off |
 | `sync.js` | Signing in and syncing |
 | `editor.js` | The text editor |

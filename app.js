@@ -83,12 +83,15 @@ function cleanFolders(raw) {
 function load() {
   notes.clear();
   tasks.clear();
+  reminders.clear();
   try {
     folders = cleanFolders(parse(localStorage.getItem(FOLDERS_KEY)));
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       const task = key.startsWith(TASK_KEY) && cleanTask(parse(localStorage.getItem(key)));
       if (task) tasks.set(task.id, task);
+      const reminder = key.startsWith(REMINDER_KEY) && cleanReminder(parse(localStorage.getItem(key)));
+      if (reminder) reminders.set(reminder.id, reminder);
       if (!key.startsWith(NOTE_KEY)) continue;
       const note = cleanNote(parse(localStorage.getItem(key)));
       if (note) notes.set(note.id, note);
@@ -896,7 +899,7 @@ const downloadBackup = () => backingUp("Making the backup…", async () => {
     contents.push(blob);
   }
   const header = new TextEncoder().encode(JSON.stringify({
-    app: "plain-notes", saved: Date.now(), folders, notes: kept, tasks: [...tasks.values()], files: placed,
+    app: "plain-notes", saved: Date.now(), folders, notes: kept, tasks: [...tasks.values()], reminders: [...reminders.values()], files: placed,
   }));
   download(new Blob([BACKUP_MARK, `${header.length}\n`, header, ...contents]), `notes-backup-${dayOf(new Date())}.notesbackup`);
   saveSetting(LAST_BACKUP_KEY, String(Date.now()));
@@ -914,7 +917,7 @@ async function readBackup(file) {
   const header = parse(await file.slice(from, from + size).text());
   if (header?.app !== "plain-notes") return null;
   const list = (value) => (Array.isArray(value) ? value : []);
-  return { ...header, folders: list(header.folders), notes: list(header.notes), tasks: list(header.tasks), files: list(header.files), from: from + size };
+  return { ...header, folders: list(header.folders), notes: list(header.notes), tasks: list(header.tasks), reminders: list(header.reminders), files: list(header.files), from: from + size };
 }
 
 const restoreBackup = (file) => backingUp("Restoring…", async () => {
@@ -931,7 +934,7 @@ const restoreBackup = (file) => backingUp("Restoring…", async () => {
       return say(error?.name === "QuotaExceededError" ? "This browser's storage is full, so nothing was restored." : "The backup could not be read.");
     }
   }
-  const count = { notes: 0, copies: 0, tasks: 0 };
+  const count = { notes: 0, copies: 0, tasks: 0, reminders: 0 };
   for (const folder of cleanFolders(backup.folders)) if (!folders.some((other) => other.id === folder.id)) folders.push(folder);
   folders.sort((a, b) => a.name.localeCompare(b.name));
   saveFolders();
@@ -949,8 +952,15 @@ const restoreBackup = (file) => backingUp("Restoring…", async () => {
     saveTask(task);
     count.tasks++;
   }
+  for (const reminder of backup.reminders.map(cleanReminder).filter(Boolean)) {
+    if (reminders.has(reminder.id)) continue;
+    saveReminder(reminder);
+    handleQuietly(reminder);
+    count.reminders++;
+  }
   render();
-  const told = [[count.notes, "note"], [count.copies, "copy of a changed note", "copies of changed notes"], [count.tasks, "task"]]
+  renderReminders();
+  const told = [[count.notes, "note"], [count.copies, "copy of a changed note", "copies of changed notes"], [count.tasks, "task"], [count.reminders, "reminder"]]
     .filter(([n]) => n).map(([n, one, many = one + "s"]) => `${n} ${n === 1 ? one : many}`);
   showToast(told.length ? `Restored ${told.join(", ")}.` : "Everything in the backup is already here.");
   $("backup-dialog").close();
@@ -1091,7 +1101,7 @@ function showToast(text, undo) {
 
 /* ---------- Signing in and syncing (see sync.js) ---------- */
 
-// What is synced: each note as "note:<id>", each folder as "folder:<id>" and each task as "task:<id>".
+// What is synced: each note as "note:<id>", each folder as "folder:<id>", each task as "task:<id>" and each reminder as "reminder:<id>".
 // A new note is stored once something is typed; one whose text was cleared stays until it is left.
 const syncedNotes = () =>
   [...notes.values()].filter((note) => !isBlank(note) || localStorage.getItem(NOTE_KEY + note.id) !== null);
@@ -1100,6 +1110,7 @@ function syncedItems() {
   const items = new Map(folders.map((f) => ["folder:" + f.id, JSON.stringify({ id: f.id, name: f.name })]));
   for (const note of syncedNotes()) items.set("note:" + note.id, JSON.stringify(cleanNote(note)));
   for (const task of tasks.values()) items.set("task:" + task.id, JSON.stringify(cleanTask(task)));
+  for (const reminder of reminders.values()) items.set("reminder:" + reminder.id, JSON.stringify(cleanReminder(reminder)));
   return items;
 }
 
@@ -1109,7 +1120,7 @@ const syncedFiles = () => [...new Set(syncedNotes().flatMap((note) => note.files
 function cleanSynced(key, text) {
   const raw = parse(text);
   const kind = key.slice(0, key.indexOf(":"));
-  const item = { note: cleanNote, task: cleanTask, folder: (folder) => cleanFolders([folder])[0] }[kind]?.(raw);
+  const item = { note: cleanNote, task: cleanTask, reminder: cleanReminder, folder: (folder) => cleanFolders([folder])[0] }[kind]?.(raw);
   return item && key.endsWith(":" + item.id) ? JSON.stringify(item) : null;
 }
 
@@ -1124,6 +1135,9 @@ function receiveSynced(changes) {
     } else if (key.startsWith("task:")) {
       if (item) saveTask(item);
       else eraseTask(id);
+    } else if (key.startsWith("reminder:")) {
+      if (item) receiveReminder(item);
+      else eraseReminder(id);
     } else if (item) {
       const before = notes.get(id)?.files || [];
       notes.set(id, item);
@@ -1138,6 +1152,7 @@ function receiveSynced(changes) {
   if (changes.some(({ id }) => id.startsWith("folder:"))) saveFolders();
   if (openId && !notes.has(openId)) closeNote();
   else render();
+  renderReminders();
 }
 
 // Changed here and on another device: the one here stays, and the other becomes a note of its own.
@@ -1149,6 +1164,15 @@ function keepBothNotes(key, mineText, theirsText) {
     saveTask({ ...theirs, id: newId() });
     render();
     showToast("A task was changed in two places. Both are kept.");
+    return;
+  }
+  if (key.startsWith("reminder:")) {
+    const theirs = parse(theirsText);
+    const written = (reminder) => JSON.stringify([reminder.text, reminder.date, reminder.time]);
+    if (written(theirs) === written(parse(mineText))) return; // only done or snoozed
+    receiveReminder({ ...theirs, id: newId() });
+    renderReminders();
+    showToast("A reminder was changed in two places. Both are kept.");
     return;
   }
   if (!key.startsWith("note:")) return;
@@ -1371,6 +1395,13 @@ window.addEventListener("storage", (e) => {
     const task = cleanTask(parse(e.newValue));
     if (task) tasks.set(task.id, task);
     else tasks.delete(e.key.slice(TASK_KEY.length));
+  } else if (e.key.startsWith(REMINDER_KEY)) {
+    const reminder = cleanReminder(parse(e.newValue));
+    if (reminder) {
+      reminders.set(reminder.id, reminder);
+      if (alertOf(reminder) === "alert") handleQuietly(reminder); // the other tab gives the pop-up
+    } else reminders.delete(e.key.slice(REMINDER_KEY.length));
+    renderReminders();
   } else if (e.key.startsWith(NOTE_KEY)) {
     const note = cleanNote(parse(e.newValue));
     if (note) notes.set(note.id, note);
@@ -1383,6 +1414,7 @@ window.addEventListener("storage", (e) => {
 loadTheme();
 startTasks();
 load();
+startReminders();
 eraseLoose();
 if (!noteEditor) showProblem("The editor could not load, so notes cannot be opened or changed. Reload the page. Your notes are safe.");
 sync = createAppSync();

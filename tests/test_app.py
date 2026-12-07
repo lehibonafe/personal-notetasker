@@ -30,6 +30,14 @@ class App(unittest.TestCase):
         self.assertEqual([line for line in report if line.startswith("FAIL")], [])
         self.assertEqual(sum(line.startswith("PASS") for line in report), CHECKS)
 
+    def test_no_red_spelling_lines_under_words(self):
+        self.start("a wrod with a typo\n```\nx\n```")
+        look = """return [...document.querySelectorAll(arguments[0])].map((e) => e.spellcheck)"""
+        for selector in ("#body .ProseMirror", "#title", "#search", "#cal-text", "#edit-text", "#edit-notes", "#folder-name", ".code-block code"):
+            found = self.page.js(look, selector)
+            self.assertTrue(found, selector)
+            self.assertEqual(set(found), {False}, selector)
+
     def test_enter_formats_and_saves(self):
         self.start()
         self.page.click("#new-note")
@@ -415,6 +423,25 @@ class Backup(unittest.TestCase):
         self.restore(backup)
         self.page.wait("return document.querySelector('#toast-text').textContent === 'Restored 1 copy of a changed note.'")
         self.assertEqual(sorted(json.loads(n)["title"] for n in self.page.js(STORED)), ["Old", "Trip", "Trip (from backup)"])
+
+    def test_reminders_are_in_the_backup(self):
+        self.wipe()
+        self.page.js("""localStorage["plain-notes:reminder:r"] = JSON.stringify({ id: "r", text: "Dentist", date: "2026-03-18", time: "15:00",
+              done: true, snoozed: 0, created: 1, updated: 1 });
+            localStorage["plain-notes:reminder:bad"] = JSON.stringify({ id: "bad", text: "", date: "2026-03-18", time: "15:00" })""")
+        self.open_app()
+        backup = self.make_backup()
+        self.wipe()
+        self.open_app()
+        self.restore(backup)
+        self.page.wait("return document.querySelector('#toast-text').textContent === 'Restored 1 reminder.'")
+        self.assertEqual(json.loads(self.page.js("return localStorage['plain-notes:reminder:r']"))["done"], True)
+        self.assertIsNone(self.page.js("return localStorage['plain-notes:reminder:bad']"))
+        self.page.js("""const r = JSON.parse(localStorage["plain-notes:reminder:r"]); r.done = false; localStorage["plain-notes:reminder:r"] = JSON.stringify(r)""")
+        self.open_app()
+        self.restore(backup)
+        self.page.wait("return document.querySelector('#toast-text').textContent === 'Everything in the backup is already here.'")
+        self.assertEqual(json.loads(self.page.js("return localStorage['plain-notes:reminder:r']"))["done"], False, "what is here stays")
 
     def test_other_files_are_refused(self):
         self.wipe()

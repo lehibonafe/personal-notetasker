@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" spellcheck="false">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,7 @@
       if (!session) document.documentElement.dataset.locked = "";
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
   <p id="problem" class="problem" role="alert" hidden></p>
@@ -43,6 +43,10 @@
       <a id="notes-tab" href="#">Notes</a>
       <a id="tasks-tab" href="#tasks">Tasks <span id="tasks-count" class="count"></span></a>
     </nav>
+    <button id="calendar-button" class="icon" type="button" aria-label="Calendar" title="Calendar">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>
+      <span id="calendar-badge" class="badge" hidden></span>
+    </button>
     <button id="account" class="icon" type="button" hidden>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
     </button>
@@ -175,6 +179,45 @@
     </form>
   </dialog>
 
+  <dialog id="calendar-dialog" class="calendar" aria-labelledby="calendar-title">
+    <div class="cal-bar">
+      <button id="cal-prev" class="icon" type="button" aria-label="Previous month" title="Previous month">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button id="cal-next" class="icon" type="button" aria-label="Next month" title="Next month">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <h2 id="calendar-title" aria-live="polite"></h2>
+      <label class="cal-sound"><input id="cal-sound" type="checkbox"> Sound</label>
+      <button id="cal-today" type="button">Today</button>
+      <button id="cal-close" class="icon" type="button" aria-label="Close" title="Close">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="cal-body">
+      <div id="cal-grid" class="cal-grid" aria-label="Days"></div>
+      <section class="cal-panel" aria-labelledby="cal-day-title">
+        <h3 id="cal-day-title"></h3>
+        <ul id="cal-list" class="cal-list"></ul>
+        <p id="cal-undo" class="cal-undo" role="status" hidden><span id="cal-undo-text"></span> <button id="cal-undo-button" type="button">Undo</button></p>
+        <form id="cal-form" method="dialog">
+          <h4 id="cal-form-title">New reminder</h4>
+          <label for="cal-text">Reminder</label>
+          <input id="cal-text" type="text" maxlength="200" autocomplete="off" required>
+          <div class="fields">
+            <div><label for="cal-date">Date</label><input id="cal-date" type="date" max="9999-12-31" required></div>
+            <div><label for="cal-time">Time</label><input id="cal-time" type="time" required></div>
+          </div>
+          <div class="dialog-actions">
+            <button id="cal-delete" class="danger" type="button" hidden>Delete</button>
+            <button id="cal-cancel" type="button" hidden>Cancel</button>
+            <button id="cal-save" class="primary" type="submit">Save</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </dialog>
+
   <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
     <h2 id="delete-title"></h2>
     <p id="delete-text"></p>
@@ -230,6 +273,7 @@
   <script src="config.js?v=3"></script>
   <script src="sync.js?v=3"></script>
   <script src="tasks.js?v=7"></script>
-  <script src="app.js?v=14"></script>
+  <script src="reminders.js?v=5"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
