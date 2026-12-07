@@ -615,8 +615,10 @@ dialog input { width: 100%; min-height: 2.25rem; margin: 0.5rem 0 1rem; padding:
 }
 
 /* Calendar and reminders (see reminders.js) */
-#calendar-button { position: relative; }
-.badge { position: absolute; top: 0.125rem; right: 0.125rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem; border-radius: 9999px; background: var(--danger); box-shadow: 0 0 0 2px var(--side); color: var(--on-danger); font-size: 0.625rem; font-weight: 600; line-height: 1rem; text-align: center; }
+/* The calendar button floats in the bottom right corner, over everything else on the page */
+#calendar-button { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 5; width: 3.5rem; min-height: 3.5rem; border-color: var(--line); background: var(--page); box-shadow: var(--shadow-lg); color: var(--text); }
+#calendar-button:hover { background: var(--button-hover); }
+.badge { position: absolute; top: 0.375rem; right: 0.375rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem; border-radius: 9999px; background: var(--danger); box-shadow: 0 0 0 2px var(--page); color: var(--on-danger); font-size: 0.625rem; font-weight: 600; line-height: 1rem; text-align: center; }
 .dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
 .dot.red { background: var(--danger); }
 .dot.grey { background: var(--muted); }
