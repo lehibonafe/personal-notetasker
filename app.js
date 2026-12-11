@@ -13,8 +13,8 @@ const $ = (id) => document.getElementById(id);
 const notes = new Map(); // id -> { id, title, body, folderId, pinned, created, updated, deleted, files }
 let folders = [];        // [{ id, name }]
 let inTasks = false;     // on a phone, whether the Tasks tab is shown instead of Notes
-let view = "all";        // the folder last opened: "all", "trash", or a folder id
-let viewShown = false;   // whether it is dropped down to show its notes
+let view = "all";        // what was last clicked in the sidebar: "all", "trash", or a folder id
+let viewShown = false;   // whether All notes or Trash is dropped down to show its notes
 let query = "";
 let openId = null;
 let sync = null;         // set at the end, if config.js is filled in
@@ -214,7 +214,6 @@ function refill(container, children) {
 
 /* ---------- Rendering ---------- */
 
-const PLUS_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const KEBAB_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.75"/><circle cx="10" cy="10" r="1.75"/><circle cx="10" cy="16" r="1.75"/></svg>';
 
 const FOLDER_ICON = (path) =>
@@ -230,10 +229,14 @@ function renderViews() {
     const button = el("button", "view");
     button.type = "button";
     button.dataset.key = id;
-    const open = id === view && viewShown && !query.trim();
-    button.setAttribute("aria-expanded", String(open));
-    const count = notesIn(id).length;
-    button.append(el("span", "name", name), el("span", "count", count));
+    const folder = folders.find((f) => f.id === id);
+    const opened = notes.get(openId);
+    const open = folder ? Boolean(opened && !opened.deleted && opened.folderId === id) : id === view && viewShown && !query.trim();
+    button.append(el("span", "name", name));
+    if (!folder) { // a folder has one note: nothing to drop down or count
+      button.setAttribute("aria-expanded", String(open));
+      button.append(el("span", "count", notesIn(id).length));
+    }
     if (id === "trash") {
       // The same icon the Delete note button uses.
       button.firstChild.prepend($("trash").querySelector("svg").cloneNode(true));
@@ -243,7 +246,6 @@ function renderViews() {
     }
     if (id === view && !query.trim()) button.setAttribute("aria-current", "true");
     button.onclick = () => showView(id);
-    const folder = folders.find((f) => f.id === id);
     if (!folder) return button;
 
     const kebab = el("button", "folder-kebab");
@@ -255,14 +257,8 @@ function renderViews() {
     kebab.setAttribute("aria-expanded", "false");
     kebab.innerHTML = KEBAB_ICON;
     kebab.onclick = () => (menuFor?.kebab === kebab ? closeFolderMenu() : openFolderMenu(folder, kebab));
-    const add = el("button", "folder-add");
-    add.type = "button";
-    add.dataset.key = "add:" + id;
-    label(add, `New note in ${name}`);
-    add.innerHTML = PLUS_ICON;
-    add.onclick = () => createNote(id);
     const row = el("div", "folder");
-    row.append(button, add, kebab);
+    row.append(button, kebab);
     return row;
   });
 
@@ -393,8 +389,9 @@ function render() {
 
 /* ---------- Moving around ---------- */
 
-// Drops a folder down to show its notes, or closes it if it is open.
+// Opens a folder's note. All notes and Trash drop down to show their notes, or close if they are open.
 function showView(id) {
+  if (folders.some((f) => f.id === id)) return openFolder(id);
   viewShown = id !== view || !viewShown || Boolean(query.trim());
   view = id;
   query = $("search").value = "";
@@ -423,27 +420,84 @@ function closeNote() {
 
 /* ---------- Notes ---------- */
 
-// In the given folder, or else in the open one.
-function createNote(folderId) {
+function openNote(id) {
+  location.hash = encodeURIComponent(id);
+  followAddress();
+}
+
+function startNote(folderId) {
   const now = Date.now();
-  if (folders.some((f) => f.id === folderId)) {
-    view = folderId;
-    viewShown = true;
-    query = "";
-  }
-  const inFolder = !query.trim() && viewShown && folders.some((f) => f.id === view);
-  if (!inFolder && !query.trim()) view = "all"; // a closed folder gets no new notes
   const note = {
-    id: newId(), title: "", body: "", folderId: inFolder ? view : null,
+    id: newId(), title: "", body: "", folderId,
     pinned: false, created: now, updated: now, deleted: false, files: [],
   };
-  if (view === "trash") view = "all";
+  notes.set(note.id, note); // first written to storage once something is typed
+  openNote(note.id);
+  $("title").focus();
+}
+
+// A note in no folder, as each folder has only its own one.
+function createNote() {
+  view = "all";
   viewShown = true;
   query = $("search").value = "";
-  notes.set(note.id, note); // first written to storage once something is typed
-  location.hash = note.id;
-  followAddress();
-  $("title").focus();
+  startNote(null);
+}
+
+// Opens a folder's one note, or starts it.
+function openFolder(id) {
+  view = id;
+  viewShown = false;
+  query = $("search").value = "";
+  const inside = notesIn(id);
+  const note = inside.find((n) => !isBlank(n)) || inside[0];
+  if (note) openNote(note.id);
+  else startNote(id);
+}
+
+// Joins the notes of any folder that has several (from before folders had one note each, or from another device)
+// into the oldest, each under its title. The others go to the trash, as a safety copy.
+// Every device gives the same result, and a note whose text is already in the joined one is not added again.
+function mergeFolders() {
+  let merged = false;
+  for (const folder of folders) {
+    const [kept, ...rest] = notesIn(folder.id).filter((n) => !isBlank(n))
+      .sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
+    if (!rest.length) continue;
+    merged = true;
+    kept.body = bodyWithFiles(kept);
+    for (const note of rest) {
+      const title = note.title.trim();
+      const section = [title && "# " + title, bodyWithFiles(note)].filter(Boolean).join("\n");
+      if (!kept.body.includes(section)) kept.body = [closeFence(kept.body), section].filter((text) => text.trim()).join("\n\n");
+      kept.files = [...kept.files, ...note.files.filter((file) => !kept.files.some((other) => other.id === file.id))];
+      kept.pinned ||= note.pinned;
+      kept.updated = Math.max(kept.updated, note.updated);
+    }
+    if (!saveNote(kept)) continue; // storage is full: leave the others where they are
+    for (const note of rest) {
+      note.deleted = true;
+      note.folderId = null;
+      saveNote(note);
+      if (location.hash === "#" + encodeURIComponent(note.id)) history.replaceState(null, "", "#" + encodeURIComponent(kept.id));
+    }
+  }
+  if (merged) showToast("Each folder now has one note. Its notes were joined, and the originals are in the trash.");
+  return merged;
+}
+
+// A fence of code never closed would take in the text joined after it.
+function closeFence(text) {
+  const { open } = findFences(text);
+  return open < 0 ? text : `${text}\n${text.slice(open).match(/^`+/)[0]}`;
+}
+
+// If its folder has another note by now, it comes back outside the folder.
+function restoreNote(id) {
+  const note = notes.get(id);
+  if (!note) return;
+  const taken = folderOf(note) && notesIn(note.folderId).some((n) => !isBlank(n));
+  changeNote(id, taken ? { deleted: false, folderId: null } : { deleted: false });
 }
 
 function editNote() {
@@ -476,7 +530,7 @@ function trashNote() {
   if (isBlank(note)) return closeNote();
   changeNote(note.id, { deleted: true });
   closeNote();
-  showToast("Moved to trash", () => changeNote(note.id, { deleted: false }));
+  showToast("Moved to trash", () => restoreNote(note.id));
 }
 
 function deleteForever() {
@@ -512,18 +566,14 @@ function openFolderDialog(folder) {
 function submitFolder() {
   const name = $("folder-name").value.trim();
   if (!name) return;
-  if (renaming) {
-    folders = folders.map((f) => (f.id === renaming.id ? { ...f, name } : f));
-  } else {
-    const folder = { id: newId(), name };
-    folders.push(folder);
-    view = folder.id;
-    viewShown = true;
-    query = $("search").value = "";
-  }
+  const made = renaming ? null : { id: newId(), name };
+  if (made) folders.push(made);
+  else folders = folders.map((f) => (f.id === renaming.id ? { ...f, name } : f));
   folders.sort((a, b) => a.name.localeCompare(b.name));
   saveFolders();
-  render();
+  if (!made) return render();
+  $("folder-dialog").close(); // or the new note's title could not be focused
+  openFolder(made.id);
 }
 
 // The folder whose menu is open, and its kebab button.
@@ -588,7 +638,7 @@ function openDeleteDialog(folder) {
   $("delete-text").textContent = count
     ? `It has ${count === 1 ? "1 note" : count + " notes"}. Deleted notes go to the trash, where you can restore them.`
     : "It has no notes.";
-  $("delete-keep").textContent = count ? "Delete folder, keep its notes" : "Delete folder";
+  $("delete-keep").textContent = count ? "Delete folder, keep its note" : "Delete folder";
   $("delete-all").hidden = !count;
   $("delete-dialog").showModal();
   $("delete-cancel").focus();
@@ -609,7 +659,7 @@ function deleteFolder(withNotes) {
     if (trashed.includes(note)) note.deleted = true;
     if (!isBlank(note)) saveNote(note);
   }
-  if (trashed.some((n) => n.id === openId)) closeNote();
+  if (trashed.some((n) => n.id === openId) || inside.some((n) => n.id === openId && isBlank(n))) closeNote();
   render(); // Shows All notes if this folder was being shown.
   ($("views").querySelector("[aria-current]") || $("views").querySelector("button")).focus();
 
@@ -942,7 +992,7 @@ const restoreBackup = (file) => backingUp("Restoring…", async () => {
   for (const note of backup.notes.map(cleanNote).filter(Boolean)) {
     const here = notes.get(note.id);
     if (here && written(here) === written(note)) continue;
-    const kept = here ? { ...note, id: newId(), title: `${titleOf(note)} (from backup)`, pinned: false } : note;
+    const kept = here ? { ...note, id: newId(), title: `${titleOf(note)} (from backup)`, pinned: false, folderId: null } : note;
     notes.set(kept.id, kept);
     saveNote(kept);
     count[here ? "copies" : "notes"]++;
@@ -958,7 +1008,8 @@ const restoreBackup = (file) => backingUp("Restoring…", async () => {
     handleQuietly(reminder);
     count.reminders++;
   }
-  render();
+  if (mergeFolders()) followAddress();
+  else render();
   renderReminders();
   const told = [[count.notes, "note"], [count.copies, "copy of a changed note", "copies of changed notes"], [count.tasks, "task"], [count.reminders, "reminder"]]
     .filter(([n]) => n).map(([n, one, many = one + "s"]) => `${n} ${n === 1 ? one : many}`);
@@ -1150,7 +1201,9 @@ function receiveSynced(changes) {
   }
   folders.sort((a, b) => a.name.localeCompare(b.name));
   if (changes.some(({ id }) => id.startsWith("folder:"))) saveFolders();
+  const merged = mergeFolders();
   if (openId && !notes.has(openId)) closeNote();
+  else if (merged) followAddress();
   else render();
   renderReminders();
 }
@@ -1179,7 +1232,7 @@ function keepBothNotes(key, mineText, theirsText) {
   const [mine, theirs] = [parse(mineText), parse(theirsText)];
   const written = (n) => JSON.stringify([n.title, n.body, n.files]);
   if (written(mine) === written(theirs)) return; // only moved, pinned or the like
-  const copy = { ...theirs, id: newId(), title: `${titleOf(theirs)} (other copy)`, pinned: false };
+  const copy = { ...theirs, id: newId(), title: `${titleOf(theirs)} (other copy)`, pinned: false, folderId: null };
   notes.set(copy.id, copy);
   saveNote(copy);
   render();
@@ -1316,7 +1369,7 @@ $("photo-dialog").onclose = () => {
 $("back").onclick = closeNote;
 $("pin").onclick = () => changeNote(openId, { pinned: !notes.get(openId).pinned });
 $("trash").onclick = trashNote;
-$("restore").onclick = () => changeNote(openId, { deleted: false });
+$("restore").onclick = () => restoreNote(openId);
 $("delete-forever").onclick = deleteForever;
 $("folder-form").onsubmit = submitFolder;
 $("folder-cancel").onclick = () => $("folder-dialog").close();
@@ -1415,6 +1468,7 @@ loadTheme();
 startTasks();
 load();
 startReminders();
+mergeFolders();
 eraseLoose();
 if (!noteEditor) showProblem("The editor could not load, so notes cannot be opened or changed. Reload the page. Your notes are safe.");
 sync = createAppSync();

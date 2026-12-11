@@ -201,12 +201,12 @@ class Sync(unittest.TestCase):
 
     def test_new_device_gets_everything(self):
         for i in range(5):
-            self.remote(f"n{i}", f"T{i}", folderId="f")
+            self.remote(f"n{i}", f"T{i}", folderId="f" if i == 0 else None)
         self.cloud.write("folder:f", json.dumps({"id": "f", "name": "Work"}))
         self.cloud.write("note:gone", None)
         self.sign_in()
         self.assertEqual(self.titles(), ["T0", "T1", "T2", "T3", "T4"])
-        self.assertIn("Work5", self.page.js("return document.querySelector('#views').textContent"))
+        self.assertIn("Work", self.page.js("return document.querySelector('#views').textContent"))
         self.assertEqual(self.cloud.writes, [], "nothing is sent back")
 
     def test_typing_syncs_by_itself(self):
