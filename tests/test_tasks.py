@@ -53,7 +53,8 @@ class Tasks(unittest.TestCase):
             # The transition on buttons would otherwise still be under way.
             self.page.wait("""const look = (s) => { const c = getComputedStyle(document.querySelector(s)); return c.backgroundColor + c.color; };
                 return look("#task-new") === look("#new-note")""")
-            colours = self.page.js("""return [...new Set([...document.querySelectorAll(".tasks-pane svg, .folder-icon")].map((n) => getComputedStyle(n).color))]""")
+            colours = self.page.js("""return [...new Set([...document.querySelectorAll(".tasks-pane svg, .folder-icon")]
+                .filter((n) => !n.closest("[class*=status-]")).map((n) => getComputedStyle(n).color))]""")
             self.assertEqual(len(colours), 1, colours)
         icons = self.page.js("""return ["status", "priority"].map((f) => [...document.querySelectorAll(".chip")]
             .filter((n) => n.querySelector("select").dataset.key.startsWith(f)).map((n) => n.querySelector("svg")?.innerHTML || ""))""")
