@@ -61,10 +61,10 @@ class App(unittest.TestCase):
             self.page.open("/index.html")
             self.assertTrue(self.page.js("return matchMedia('(hover: none)').matches"))
             shown, name_end, buttons_start = self.page.js("""const box = (s) => document.querySelector(s).getBoundingClientRect();
-                return [[...document.querySelectorAll(".folder-kebab, .folder-add")].map((b) => getComputedStyle(b).opacity),
-                        box("[data-key=a] .name").right, box(".folder-add").left]""")
-            self.assertEqual(shown, ["1", "1"])
-            self.assertLessEqual(name_end, buttons_start, "the name stops before the + and the kebab")
+                return [[...document.querySelectorAll(".folder-kebab")].map((b) => getComputedStyle(b).opacity),
+                        box("[data-key=a] .name").right, box(".folder-kebab").left]""")
+            self.assertEqual(shown, ["1"])
+            self.assertLessEqual(name_end, buttons_start, "the name stops before the kebab")
         finally:
             self.page.touch(False)
 
@@ -146,22 +146,53 @@ class App(unittest.TestCase):
         self.assertIn("see Docs", self.page.js("return document.querySelector('#list').textContent"))
         self.assertTrue(self.page.js("return document.querySelector('.link-box').hidden"))
 
-    def test_new_note_straight_into_a_folder(self):
-        self.start("x")
-        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "Alpha" }, { id: "b", name: "Beta" }])""")
+    def open_with_folders(self, inside):
+        """Reopens the app with folders A (a) and B (b), and the notes named in inside moved to the folder given there."""
+        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "A" }, { id: "b", name: "B" }]);
+            for (const [id, changes] of Object.entries(arguments[0])) {
+              const k = "plain-notes:note:" + id; localStorage[k] = JSON.stringify({ ...JSON.parse(localStorage[k]), ...changes });
+            }""", inside)
         self.page.open("/tests/blank.html")
         self.page.open("/index.html")
-        look = "return [...document.querySelectorAll('.folder-add')].map((b) => getComputedStyle(b).opacity)"
-        self.assertEqual(self.page.js(look), ["0", "0"], "hidden until the folder is pointed at")
-        self.page.move(*self.page.js("const r = document.querySelector('[data-key=b]').getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2]"))
-        self.assertEqual(self.page.js(look), ["0", "1"])
-        self.assertEqual(self.page.js("return document.querySelector('[data-key=\"add:b\"]').getAttribute('aria-label')"), "New note in Beta")
-        self.page.click("[data-key='add:b']")
-        self.assertTrue(self.page.js("return document.activeElement === document.querySelector('#title')"))
+
+    def stored(self):
+        return {n["id"]: n for n in map(json.loads, self.page.js(STORED))}
+
+    def test_folder_opens_its_one_note(self):
+        self.start("one", "two")
+        self.open_with_folders({"n1": {"folderId": "a"}})
+        self.page.click("[data-key=a]")
+        self.page.wait("return location.hash === '#n1' && document.querySelector('#body').textContent === 'two'")
+        self.assertTrue(self.page.js("return document.querySelector('#list-pane').hidden"))
+        self.page.click("[data-key=b]")
+        self.assertTrue(self.page.js("return document.activeElement === document.querySelector('#title')"), "an empty folder starts its note")
         self.page.type("Plan")
-        stored = [json.loads(n) for n in self.page.js(STORED)]
-        self.assertEqual([n["folderId"] for n in stored if n["title"] == "Plan"], ["b"])
-        self.assertEqual(self.page.js("return document.querySelector('.view[aria-expanded=true]').dataset.key"), "b", "the folder opens to show it")
+        self.page.click("[data-key=a]")
+        self.page.click("[data-key=b]")
+        self.assertEqual(self.page.js("return document.querySelector('#title').value"), "Plan")
+        self.page.click("#new-note")
+        self.page.type("Loose")
+        self.assertEqual({n["title"]: n["folderId"] for n in self.stored().values()}, {"T0": None, "T1": "a", "Plan": "b", "Loose": None})
+
+    def test_notes_of_a_folder_are_joined_into_one(self):
+        self.start("one ```open", "two", "three")
+        self.open_with_folders({"n0": {"folderId": "a"}, "n1": {"folderId": "a", "created": 2}, "n2": {"folderId": "a", "created": 3}})
+        joined = "one ```open\n```\n\n# T1\ntwo\n\n# T2\nthree"
+        for again in range(2):
+            notes = self.stored()
+            self.assertEqual((notes["n0"]["body"], notes["n0"]["folderId"], notes["n0"]["deleted"]), (joined, "a", False))
+            self.assertEqual([(notes[i]["deleted"], notes[i]["folderId"], notes[i]["body"]) for i in ("n1", "n2")],
+                             [(True, None, "two"), (True, None, "three")])
+            # Back in the folder, as another device may put it: not added twice.
+            self.open_with_folders({"n1": {"folderId": "a", "deleted": False}})
+
+    def test_restored_note_does_not_join_a_taken_folder(self):
+        self.start("one", "two")
+        self.open_with_folders({"n0": {"folderId": "a"}, "n1": {"folderId": "a", "deleted": True}})
+        self.page.click("[data-key=trash]")
+        self.page.click("#list a[href='#n1']")
+        self.page.click("#restore")
+        self.assertEqual((self.stored()["n1"]["deleted"], self.stored()["n1"]["folderId"]), (False, None))
 
     def test_no_done_button(self):
         self.start("`a`")
@@ -323,35 +354,26 @@ class App(unittest.TestCase):
         self.start("one", deleted=True)
         self.assertTrue(self.page.js("return document.querySelector('#colour').hidden"))
 
-    def test_folders_drop_down(self):
+    def test_all_notes_drops_down(self):
         self.start("one", "two")
-        self.page.js("""localStorage["plain-notes:folders"] = JSON.stringify([{ id: "a", name: "A" }, { id: "b", name: "B" }]);
-            const n = JSON.parse(localStorage["plain-notes:note:n1"]); n.folderId = "a"; localStorage["plain-notes:note:n1"] = JSON.stringify(n)""")
-        self.page.open("/tests/blank.html")
-        self.page.open("/index.html")
+        self.open_with_folders({"n1": {"folderId": "a"}})
         look = """const open = document.querySelector("#views [aria-expanded=true].view"), pane = document.querySelector("#list-pane");
-            return [open?.dataset.key ?? null, pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent),
-              pane.previousElementSibling.textContent]"""
-        self.assertEqual(self.page.js(look)[:2], [None, None], "nothing is open at the start")
+            return [open?.dataset.key ?? null, pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent)]"""
+        self.assertEqual(self.page.js(look), [None, None], "nothing is open at the start")
         self.page.click("[data-key=all]")
-        self.assertEqual(self.page.js(look), ["all", ["T0", "T1"], "All notes2"])
+        self.assertEqual(self.page.js(look), ["all", ["T0", "T1"]])
         icon = "return document.querySelector('[data-key=a] .folder-icon').innerHTML"
         closed = self.page.js(icon)
         self.page.click("[data-key=a]")
-        self.assertEqual(self.page.js(look), ["a", ["T1"], "A1"])
+        self.assertEqual(self.page.js(look), [None, None])
         self.assertNotEqual(self.page.js(icon), closed)
-        self.page.click("[data-key=a]")
-        self.assertEqual(self.page.js(look)[:2], [None, None])
-        self.assertEqual(self.page.js(icon), closed)
         self.page.click("#search")
         self.page.type("T")
-        self.assertEqual(self.page.js(look)[:2], [None, ["T0", "T1"]])
-        self.page.click("[data-key=a]")
-        self.assertEqual(self.page.js(look), ["a", ["T1"], "A1"])
-        self.page.click("[data-key=a]")
-        self.page.click("#new-note")  # A is closed, so the note goes to All notes, not into A
-        self.page.type("New")
-        self.assertEqual(self.page.js(look), ["all", ["New", "T0", "T1"], "All notes3"])
+        self.assertEqual(self.page.js(look), [None, ["T0", "T1"]])
+        self.page.click("[data-key=all]")
+        self.assertEqual(self.page.js(look), ["all", ["T0", "T1"]])
+        self.page.click("[data-key=all]")
+        self.assertEqual(self.page.js(look), [None, None])
 
 
 class Backup(unittest.TestCase):
