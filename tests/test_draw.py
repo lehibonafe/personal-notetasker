@@ -16,7 +16,7 @@ class Draw(unittest.TestCase):
 
     def start(self, body, deleted=False):
         self.page.open("/tests/blank.html")
-        self.page.js("""localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", title: "T", body: arguments[0], folderId: null,
+        self.page.js("""localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", body: arguments[0], folderId: null,
             pinned: false, created: 1, updated: 1, deleted: arguments[1], files: [] })""", body, deleted)
         self.page.open("/index.html#n0")
         self.page.js("window.errors = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)))")

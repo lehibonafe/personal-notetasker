@@ -48,17 +48,31 @@ class Highlight(unittest.TestCase):
         self.assertEqual(self.tokens("css", "a { color: red; margin: 4px } /* c */"),
                          ["property color", "property margin", "number 4px", "comment /* c */"])
 
+    def test_configuration_languages(self):
+        self.assertEqual(self.tokens("nginx", 'server {\n  listen 80; # web\n  root "/var/www";\n  proxy_pass http://$host;\n}'),
+                         ["keyword server", "keyword listen", "number 80", "comment # web", "keyword root", 'string "/var/www"',
+                          "keyword proxy_pass", "variable $host"])
+        self.assertEqual(self.tokens("toml", '[server]\nport = 8080 ; main\nname = "api"\ndebug=true'),
+                         ["keyword [server]", "property port", "number 8080", "comment ; main", "property name", 'string "api"',
+                          "property debug", "keyword true"])
+        self.assertEqual(self.tokens("env", "export API_URL=http://x # dev"), ["property API_URL", "comment # dev"])
+        self.assertEqual(self.tokens("dockerfile", "FROM node:20\n# deps\nRUN npm ci --omit=dev\nEXPOSE $PORT 80"),
+                         ["keyword FROM", "comment # deps", "keyword RUN", "flag --omit", "keyword EXPOSE", "variable $PORT", "number 80"])
+
     def test_without_a_language_it_is_guessed_from_the_start(self):
         self.assertEqual(self.tokens("", "git status"), ["command git"])
         self.assertEqual(self.tokens("", '{"a": 1}'), ['property "a"', "number 1"])
         self.assertEqual(self.tokens("", "SELECT 1"), ["keyword SELECT", "number 1"])
+        self.assertEqual(self.tokens("", "# site\nserver {\n  listen 80;\n}")[:2], ["comment # site", "keyword server"])
+        self.assertEqual(self.tokens("", "FROM node:20")[:1], ["keyword FROM"])
+        self.assertEqual(self.tokens("", "[core]\nbare = false")[:2], ["keyword [core]", "property bare"])
         self.assertEqual(self.tokens("", "Remember to call them at 5"), [])
         self.assertEqual(self.tokens("cobol", "git status"), [], "a language it does not know stays plain")
 
     def test_boxes_in_a_note_are_coloured_and_the_text_is_unchanged(self):
         body = "```bash\ngit push --force\n```\nplain git"
         self.page.open("/tests/blank.html")
-        self.page.js("""localStorage.clear(); localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", title: "T", body: arguments[0],
+        self.page.js("""localStorage.clear(); localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", body: arguments[0],
             folderId: null, pinned: false, created: 1, updated: 1, deleted: false, files: [] })""", body)
         self.page.open("/index.html#n0")
         look = """return [...document.querySelectorAll("#body [class^='tok-']")].map((s) => s.className + " " + s.textContent)"""

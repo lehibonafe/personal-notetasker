@@ -83,6 +83,29 @@ class Formatting(EditorTest):
         self.assertEqual(self.all(".code-bar"), [])
         self.assertEqual(self.page.js("return document.querySelectorAll('#body .code-block .copy-code').length"), 1)
 
+    def test_box_language_menu(self):
+        self.note("```bash\na\n```")
+        menu = "document.querySelector('#body .code-block select.code-language')"
+        self.assertEqual(self.page.js(f"return {menu}.value"), "shell", "a name it knows shows as its language")
+        options = self.page.js(f"return [...{menu}.options].map((o) => o.value)")
+        self.assertEqual(options[0], "", "Auto comes first")
+        for language in ("nginx", "ini", "dockerfile", "yaml", "json"):
+            self.assertIn(language, options)
+        choose = f"const m = {menu}; m.value = arguments[0]; m.dispatchEvent(new Event('change', {{ bubbles: true }}))"
+        self.page.js(choose, "nginx")
+        self.assertEqual(self.saved(), "```nginx\na\n```")
+        self.assertEqual(self.boxes(), ["a"])
+        self.page.js(choose, "")
+        self.assertEqual(self.saved(), "```\na\n```")
+
+    def test_box_language_menu_keeps_an_unknown_name(self):
+        self.note("```cobol\na\n```")
+        self.assertEqual(self.page.js("return document.querySelector('#body select.code-language').value"), "cobol")
+
+    def test_box_language_menu_is_off_when_read_only(self):
+        self.note("```\na\n```", read_only=True)
+        self.assertTrue(self.page.js("return document.querySelector('#body select.code-language').disabled"))
+
     def test_box_copy_button_shows_on_hover(self):
         self.note("```\na\n```\nafter")
         visibility = "return getComputedStyle(document.querySelector('#body .copy-code')).visibility"

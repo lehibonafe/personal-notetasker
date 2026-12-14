@@ -32,7 +32,7 @@ class Contents(unittest.TestCase):
     def start(self, *bodies, deleted=False):
         self.page.open("/tests/blank.html")
         self.page.js("""localStorage.clear(); arguments[0].forEach((body, i) => {
-            localStorage["plain-notes:note:n" + i] = JSON.stringify({ id: "n" + i, title: "T" + i, body, folderId: null,
+            localStorage["plain-notes:note:n" + i] = JSON.stringify({ id: "n" + i, body, folderId: null,
               pinned: false, created: 1, updated: 1, deleted: arguments[1], files: [] }); })""", bodies, deleted)
         self.page.open("/index.html#n0")
 
@@ -66,7 +66,7 @@ class Contents(unittest.TestCase):
         self.assertEqual(self.page.js(SHOWN), [True, False])
         self.assertEqual(self.page.js("return document.activeElement.id"), "contents-button")
         self.page.click("#contents-button")
-        self.page.click("#title", 20)  # its left end, which the list does not cover
+        self.page.click("#body", 20)  # its left end, which the list does not cover
         self.assertEqual(self.page.js(SHOWN), [True, False])
         self.page.js("document.getElementById('contents-button').focus()")
         self.page.type(ENTER)
