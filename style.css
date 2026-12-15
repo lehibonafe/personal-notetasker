@@ -384,10 +384,7 @@ button.column:hover { color: var(--text); }
 .icon.on { background: var(--selected); }
 #pin.on svg { fill: currentColor; }
 #back { display: none; }
-#title, #body { border: 0; padding: 0; background: none; border-radius: 0; }
-#title:focus-visible { outline: none; }
-#title { font-family: var(--font-head); font-size: 1.75rem; line-height: 1.25; font-weight: 600; box-shadow: none; padding-bottom: 0.75rem; text-overflow: ellipsis; }
-#body { flex: 1; min-height: 0; overflow-y: auto; font-family: var(--font-text); font-size: 0.9375rem; line-height: 1.6; cursor: text; }
+#body { border: 0; padding: 0; background: none; border-radius: 0; flex: 1; min-height: 0; overflow-y: auto; font-family: var(--font-text); font-size: 0.9375rem; line-height: 1.6; cursor: text; }
 .file {
   display: inline-flex;
   align-items: baseline;
@@ -596,7 +593,8 @@ dialog input { width: 100%; min-height: 2.25rem; margin: 0.5rem 0 1rem; padding:
 .link-box form { display: flex; gap: 0.5rem; min-width: 0; }
 .link-box input { flex: 1; width: 14rem; min-width: 0; min-height: 2.5rem; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--page); box-shadow: var(--shadow); font-size: 0.875rem; transition: border-color 0.15s, box-shadow 0.15s; }
 .link-box a { padding: 0.25rem 0.5rem; color: var(--link); }
-/* Copy buttons of code, in a line or in a box's corner: a small icon, shown on hover, a green tick once copied */
+/* Copy buttons of code, in a line or in a box's corner: a small icon, shown on hover, a green tick once copied.
+   A box's corner also has the menu that names its language. */
 .copy-button {
   z-index: 1;
   display: grid;
@@ -615,14 +613,31 @@ dialog input { width: 100%; min-height: 2.25rem; margin: 0.5rem 0 1rem; padding:
 }
 .copy-button:hover { background: var(--page); border-color: var(--muted); color: var(--text); }
 .copy-button.copied, .copy-button.copied:hover { border-color: var(--done); color: var(--done); }
-.copy-code { position: absolute; top: 0.375rem; right: 0.375rem; }
-.code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { visibility: visible; opacity: 1; }
+.code-tools { position: absolute; top: 0.375rem; right: 0.375rem; z-index: 1; display: flex; gap: 0.25rem; align-items: center; }
+.code-language {
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--muted);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  cursor: pointer;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.code-language:hover:enabled { border-color: var(--muted); color: var(--text); }
+.code-language:disabled { cursor: default; }
+.code-block:hover .code-tools > *, .code-tools:focus-within > *, .copy-code.copied { visibility: visible; opacity: 1; }
 .copy-spot { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: baseline; }
 .copy-inline { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); }
 .copy-spot.active .copy-inline, .code-inline:hover + .copy-spot .copy-inline, .copy-spot:hover .copy-inline, .copy-inline.copied { visibility: visible; opacity: 1; }
 @media (hover: none) {
   .copy-spot { width: 2rem; }
-  .copy-button { visibility: visible; opacity: 1; }
+  .copy-button, .code-language { visibility: visible; opacity: 1; }
 }
 
 /* Calendar and reminders (see reminders.js) */

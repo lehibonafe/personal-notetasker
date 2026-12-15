@@ -10,7 +10,7 @@ const LOOSE_KEY = PREFIX + "loose-files"; // id -> when it was taken out of a no
 
 const $ = (id) => document.getElementById(id);
 
-const notes = new Map(); // id -> { id, title, body, folderId, pinned, created, updated, deleted, files }
+const notes = new Map(); // id -> { id, body, folderId, pinned, created, updated, deleted, files }
 let folders = [];        // [{ id, name }]
 let inTasks = false;     // on a phone, whether the Tasks tab is shown instead of Notes
 let view = "all";        // what was last clicked in the sidebar: "all", "trash", or a folder id
@@ -42,14 +42,16 @@ function parse(text) {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-// Returns a well-formed note from stored data, or null.
+// Returns a well-formed note from stored data, or null. Notes have no title of their own any more:
+// an older note's title becomes a heading on its first line.
 function cleanNote(raw) {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id) return null;
   const time = (value) => (Number.isFinite(value) && Math.abs(value) < 8e15 ? value : 0);
+  const title = typeof raw.title === "string" ? raw.title.trim().replace(/\s+/g, " ") : "";
+  const body = typeof raw.body === "string" ? raw.body : "";
   return {
     id: raw.id,
-    title: typeof raw.title === "string" ? raw.title : "",
-    body: typeof raw.body === "string" ? raw.body : "",
+    body: title ? `# ${title}${body ? "\n" + body : ""}` : body,
     folderId: typeof raw.folderId === "string" ? raw.folderId : null,
     pinned: raw.pinned === true,
     created: time(raw.created),
@@ -123,7 +125,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 /* ---------- Helpers ---------- */
 
 const folderOf = (note) => folders.find((f) => f.id === note.folderId) || null;
-const isBlank = (note) => !note.title.trim() && !note.body.trim() && !note.files.length;
+const isBlank = (note) => !note.body.trim() && !note.files.length;
 const inTrash = () => [...notes.values()].filter((n) => n.deleted);
 
 function notesIn(which) {
@@ -159,7 +161,7 @@ function visibleNotes() {
   const words = searchWords();
   const found = words.length
     ? notesIn("all").filter((n) => {
-        const text = [n.title, withoutTags(n.body), ...n.files.map((f) => f.name)].join("\n").toLowerCase();
+        const text = [withoutTags(n.body), ...n.files.map((f) => f.name)].join("\n").toLowerCase();
         return words.every((w) => text.includes(w));
       })
     : notesIn(view);
@@ -167,12 +169,19 @@ function visibleNotes() {
 }
 
 function titleOf(note) {
-  return note.title.trim() || plainText(note.body).trim().split("\n")[0].slice(0, 100) || note.files[0]?.name || "Untitled note";
+  return plainText(note.body).trim().split("\n")[0].slice(0, 100) || note.files[0]?.name || "Untitled note";
+}
+
+// A copy of a note, its name marked with these words: added to its heading, or a new heading if it starts without one.
+function copyOf(note, words) {
+  const [first, ...rest] = note.body.split("\n");
+  const body = /^#{1,6} \S/.test(first) ? [`${first} ${words}`, ...rest].join("\n") : `# ${titleOf(note)} ${words}${note.body ? "\n" + note.body : ""}`;
+  return { ...note, id: newId(), body, pinned: false };
 }
 
 function previewOf(note, pattern) {
   const text = plainText(note.body).trim();
-  const rest = note.title.trim() ? text : text.split("\n").slice(1).join(" ");
+  const rest = text.split("\n").slice(1).join(" ");
   if (pattern) {
     // Start near the first word found, so it is in view.
     const line = rest.replace(/\s+/g, " ");
@@ -348,10 +357,7 @@ function renderEditor() {
   document.title = note ? titleOf(note) + " – Notes" : inTasks ? "Tasks" : "Notes";
   if (!note) return;
 
-  // Only touch the fields when they differ, so the cursor stays put while typing.
-  if ($("title").value !== note.title) $("title").value = note.title;
   noteEditor?.show(note.id, bodyWithFiles(note), note.deleted);
-  $("title").readOnly = note.deleted || !noteEditor;
   contents?.update(note.id);
 
   $("pin").classList.toggle("on", note.pinned);
@@ -503,7 +509,6 @@ function restoreNote(id) {
 function editNote() {
   const note = notes.get(openId);
   if (!note || note.deleted || !noteEditor) return;
-  note.title = $("title").value;
   const before = note.files;
   note.body = noteEditor.text();
   note.files = infoOf(filesIn(note.body));
@@ -988,7 +993,7 @@ const restoreBackup = (file) => backingUp("Restoring…", async () => {
   for (const folder of cleanFolders(backup.folders)) if (!folders.some((other) => other.id === folder.id)) folders.push(folder);
   folders.sort((a, b) => a.name.localeCompare(b.name));
   saveFolders();
-  const written = (note) => JSON.stringify([note.title, note.body, note.files, note.folderId, note.deleted]);
+  const written = (note) => JSON.stringify([note.body, note.files, note.folderId, note.deleted]);
   for (const note of backup.notes.map(cleanNote).filter(Boolean)) {
     const here = notes.get(note.id);
     if (here && written(here) === written(note)) continue;
@@ -1229,8 +1234,9 @@ function keepBothNotes(key, mineText, theirsText) {
     return;
   }
   if (!key.startsWith("note:")) return;
-  const [mine, theirs] = [parse(mineText), parse(theirsText)];
-  const written = (n) => JSON.stringify([n.title, n.body, n.files]);
+  const [mine, theirs] = [cleanNote(parse(mineText)), cleanNote(parse(theirsText))];
+  if (!theirs) return;
+  const written = (n) => JSON.stringify([n?.body, n?.files]);
   if (written(mine) === written(theirs)) return; // only moved, pinned or the like
   const copy = { ...theirs, id: newId(), title: `${titleOf(theirs)} (other copy)`, pinned: false, folderId: null };
   notes.set(copy.id, copy);
@@ -1297,17 +1303,10 @@ const noteEditor = typeof PM === "undefined" ? null : createEditor($("body"), {
 const drawPad = createDrawPad($("draw-dialog"), { onDone: saveDrawing });
 const contents = noteEditor && createContents({ pane: $("editor"), button: $("contents-button"), nav: $("contents"), body: $("body"), editor: noteEditor });
 $("draw").onclick = newDrawing;
-$("title").oninput = editNote;
 $("list").addEventListener("pointerdown", () => { listPressed = true; });
 for (const type of ["pointerup", "pointercancel"]) {
   addEventListener(type, () => { if (listPressed) setTimeout(releaseList); });
 }
-$("title").onkeydown = (e) => {
-  if (e.key === "Enter" && !e.isComposing) {
-    e.preventDefault();
-    noteEditor?.focus();
-  }
-};
 $("theme").onclick = () => {
   const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   saveSetting(THEME_KEY, theme);

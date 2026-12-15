@@ -84,7 +84,7 @@ class Theme(unittest.TestCase):
         self.page.js("""localStorage.clear(); localStorage["plain-notes:theme"] = arguments[0];
             for (const [id, status, priority] of arguments[2])
               localStorage["plain-notes:task:" + id] = JSON.stringify({ id, text: "Task " + id, status, priority, due: null, time: null, notes: "", created: 1, updated: 1 });
-            localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", title: "T", body: arguments[1], folderId: null, pinned: false, created: 1, updated: 1, deleted: false, files: [] })""",
+            localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", body: arguments[1], folderId: null, pinned: false, created: 1, updated: 1, deleted: false, files: [] })""",
             theme, BODY, TASKS)
         self.page.open("/index.html#n0")
         time.sleep(0.2)
@@ -171,10 +171,10 @@ class Theme(unittest.TestCase):
 
     def test_bundled_fonts(self):
         self.open("light")
-        families = self.page.js("""return ["body", "#body", "#body pre code", "#title", ".brand h1", "#body h2", "#tasks-heading"].map(
+        families = self.page.js("""return ["body", "#body", "#body pre code", ".brand h1", "#body h2", "#tasks-heading"].map(
             (s) => getComputedStyle(document.querySelector(s)).fontFamily)""")
         self.assertEqual([f.split(",")[0].strip('"') for f in families],
-                         ["IBM Plex Sans", "Source Serif 4", "IBM Plex Mono", "Newsreader", "Newsreader", "Newsreader", "Newsreader"])
+                         ["IBM Plex Sans", "Source Serif 4", "IBM Plex Mono", "Newsreader", "Newsreader", "Newsreader"])
         loaded = self.page.js("""return document.fonts.ready.then(() => Promise.all(arguments[0].map((f) => document.fonts.load(f))))
             .then(() => arguments[0].map((f) => [f, document.fonts.check(f)]))""",
             ['400 16px "IBM Plex Sans"', '600 16px "IBM Plex Sans"', 'italic 400 16px "IBM Plex Sans"',

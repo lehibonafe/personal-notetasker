@@ -10,15 +10,15 @@ const shown=()=>d.querySelector('.list-pane').getAttribute('aria-label'),kb=n=>v
 const stored=()=>Object.keys(localStorage).filter(k=>k.includes('note:')).length;
 ok('empty start',items().length===0&&!$('no-note').hidden);
 ok('no folder open at start',!d.querySelector('#views [aria-expanded=true]')&&$('list-pane').hidden);
-$('new-note').click();await w8();ok('editor opens, title focused',!$('editor').hidden&&d.activeElement===$('title'));ok('blank not stored',stored()===0);
+$('new-note').click();await w8();ok('editor opens, text focused, no title box',!$('editor').hidden&&!!d.activeElement.closest('#body')&&!$('title'));ok('blank not stored',stored()===0);
 $('new-note').click();await w8();ok('blank discarded',items().length===1);
-type('title','Shopping <b>x</b>');type('body','milk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));{const cs=w.getComputedStyle(d.querySelector('#list a[aria-current]')),fv=d.querySelector('#views .view[aria-current]');const probe=d.createElement('i');probe.style.color='var(--selected)';d.body.append(probe);const sel=w.getComputedStyle(probe).color;probe.remove();ok('open note: grey background, no bar',cs.backgroundColor===sel&&cs.boxShadow==='none');ok('current folder: no background',fv&&w.getComputedStyle(fv).backgroundColor==='rgba(0, 0, 0, 0)');}ok('note title size',w.getComputedStyle(d.querySelector('#list .note-title')).fontSize==='15px');
+type('body','Shopping <b>x</b>\nmilk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));{const cs=w.getComputedStyle(d.querySelector('#list a[aria-current]')),fv=d.querySelector('#views .view[aria-current]');const probe=d.createElement('i');probe.style.color='var(--selected)';d.body.append(probe);const sel=w.getComputedStyle(probe).color;probe.remove();ok('open note: grey background, no bar',cs.backgroundColor===sel&&cs.boxShadow==='none');ok('current folder: no background',fv&&w.getComputedStyle(fv).backgroundColor==='rgba(0, 0, 0, 0)');}ok('note title size',w.getComputedStyle(d.querySelector('#list .note-title')).fontSize==='15px');
 v('+ New').click();ok('dialog',$('folder-dialog').open);$('folder-name').value='Work';$('folder-save').click();await w8();
 ok('folder made, its note open',shown()==='Work'&&!$('folder-dialog').open&&!$('editor').hidden&&d.activeElement===$('title'));
 type('title','Meeting');type('body','agenda');ok('note in folder',!$('note-folder')&&items().length===1&&w.eval('notes.get(openId).folderId===folders[0].id'));
 v('Work').click();await w8();$('new-note').click();await w8();ok('new note is in no folder',w.eval('notes.get(openId).folderId')===null&&shown()==='All notes');w.eval('closeNote()');await w8();v('Work').click();await w8();items()[0].click();await w8();
 ok('no No-folder item',!v('No folder')&&!!v('Trash'));ok('trash has icon and name, at the bottom of the sidebar',!!v('Trash').querySelector('svg')&&v('Trash').textContent==='Trash0'&&$('views').lastChild===v('Trash')&&w.innerHeight-v('Trash').getBoundingClientRect().bottom<30);v('All').click();ok('all has 2',items().length===2&&items()[0].textContent.includes('Meeting'));
-items()[1].click();await w8();ok('open by click',$('title').value.startsWith('Shopping'));ok('pin label',$('pin').title==='Pin note');$('pin').click();ok('pin first',items()[0].textContent.includes('Pinned'));ok('unpin label',$('pin').getAttribute('aria-label')==='Unpin note'&&$('pin').classList.contains('on'));
+items()[1].click();await w8();ok('open by click',$('body').textContent.startsWith('Shopping'));ok('pin label',$('pin').title==='Pin note');$('pin').click();ok('pin first',items()[0].textContent.includes('Pinned'));ok('unpin label',$('pin').getAttribute('aria-label')==='Unpin note'&&$('pin').classList.contains('on'));
 type('search','agenda');ok('search',items().length===1);type('search','zzz');ok('search none',!$('list-empty').hidden);type('search','');
 $('trash').click();await w8();ok('trashed',items().length===1&&$('editor').hidden&&!$('toast').hidden);$('toast-undo').click();ok('undo',items().length===2);
 items()[0].click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash readonly',!w.eval('noteEditor').view.editable&&!$('restore').hidden&&$('pin').hidden);
@@ -70,13 +70,13 @@ $('theme').click();ok('dark bg',bg()==='rgb(17, 17, 17)'&&$('theme').getAttribut
 const ev=(t,o)=>{const e=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:true,...o});t.dispatchEvent(e);return e};
 items()[0].click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
 ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activeElement===$('search'));
-const c0=items().length;ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n',items().length===c0+1&&d.activeElement===$('title'));
-ev($('title'),{key:'N',code:'KeyN',altKey:true,shiftKey:true});ok('alt+shift+n',$('folder-dialog').open&&$('folder-dialog-title').textContent==='New folder'&&$('folder-name').value===''&&items().length===c0+1);$('folder-dialog').close();
-f.style.width='375px';await w8();ev($('title'),{key:'k',ctrlKey:true});ok('ctrl+k on narrow',d.activeElement===$('search')&&$('editor').hidden);f.style.width='1300px';await w8();
+const c0=items().length;ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n',items().length===c0+1&&!!d.activeElement.closest('#body'));
+ev(d.activeElement,{key:'N',code:'KeyN',altKey:true,shiftKey:true});ok('alt+shift+n',$('folder-dialog').open&&$('folder-dialog-title').textContent==='New folder'&&$('folder-name').value===''&&items().length===c0+1);$('folder-dialog').close();
+f.style.width='375px';await w8();ev(d.activeElement,{key:'k',ctrlKey:true});ok('ctrl+k on narrow',d.activeElement===$('search')&&$('editor').hidden);f.style.width='1300px';await w8();
 localStorage['plain-notes:font']='code';await nav('/index.html?4');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('theme remembered, old font setting ignored',H().theme==='dark'&&w.getComputedStyle($('body')).fontFamily.includes('Source Serif 4')&&items().length===2);
 localStorage['plain-notes:theme']='light';await w8(300);ok('theme syncs across tabs',H().theme==='light');
 // other tab = this parent page
-const k=Object.keys(localStorage).find(k=>k.includes('note:'));const n=JSON.parse(localStorage[k]);n.title='Changed elsewhere';localStorage[k]=JSON.stringify(n);await w8(300);ok('cross-tab',d.body.textContent.includes('Changed elsewhere'));
+const k=Object.keys(localStorage).find(k=>k.includes('note:'));const n=JSON.parse(localStorage[k]);n.body='Changed elsewhere';localStorage[k]=JSON.stringify(n);await w8(300);ok('cross-tab',d.body.textContent.includes('Changed elsewhere'));
 v('Work').click();
 const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));const M=$('folder-menu');let K=()=>kb('Work');
 ok('kebab beside folder, no list heading',K().parentElement===v('Work').parentElement&&M.hidden&&!d.querySelector('.list-pane h2'));

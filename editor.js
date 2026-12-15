@@ -26,7 +26,7 @@ const schema = new PM.Schema({
       parseDOM: [{ tag: "p" }],
       toDOM(node) {
         const { prefix } = node.attrs;
-        if (prefix.startsWith("#")) return ["h" + prefix.length, 0]; // "# " is h2: the note's title comes first
+        if (prefix.startsWith("#")) return ["h" + prefix.length, 0]; // "# " is h2, "## " h3, …
         const item = listItem(node);
         if (!item) return ["p", 0];
         const style = `--level: ${item.indent / 2}`;
@@ -838,23 +838,57 @@ const showPlaceholder = (placeholder) => new PM.Plugin({
 
 /* ---------- A box of code ---------- */
 
-function boxView(node, copyText) {
+// The menu that names a box's language. A name it does not know is kept, as its own choice.
+function languageMenu(language) {
+  const menu = document.createElement("select");
+  menu.className = "code-language";
+  menu.title = "Language";
+  menu.setAttribute("aria-label", "Language");
+  menu.append(new Option("Auto", ""), ...CODE_LANGUAGES.map(([value, name]) => new Option(name, value)));
+  menu.show = (name) => {
+    [...menu.options].filter((option) => option.dataset.other).forEach((option) => option.remove());
+    const known = languageOf(name);
+    if (name.trim() && !known) menu.append(Object.assign(new Option(name, name), { dataset: { other: "1" } }));
+    menu.value = known || name.trim();
+  };
+  menu.show(language);
+  return menu;
+}
+
+function boxView(node, view, getPos, copyText) {
   const dom = document.createElement("div");
   dom.className = "code-block";
   const copy = copyButton("copy-button copy-code");
   copy.contentEditable = "false";
   copy.onclick = () => copyFrom(copy, node.textContent, copyText, copy.show);
+  const menu = languageMenu(node.attrs.language);
+  menu.contentEditable = "false";
+  menu.disabled = !view.editable;
+  menu.onchange = () => {
+    const at = getPos();
+    if (at !== undefined) view.dispatch(view.state.tr.setNodeMarkup(at, null, { ...node.attrs, language: menu.value }));
+  };
+  const tools = document.createElement("div");
+  tools.className = "code-tools";
+  tools.contentEditable = "false";
+  tools.append(menu, copy);
   const pre = document.createElement("pre");
   const contentDOM = document.createElement("code");
   contentDOM.spellcheck = false;
   pre.append(contentDOM);
-  dom.append(copy, pre);
+  dom.append(tools, pre);
   return {
     dom,
     contentDOM,
-    update: (next) => next.type === node.type && Boolean(node = next),
-    stopEvent: (event) => copy.contains(event.target),
-    ignoreMutation: (mutation) => copy.contains(mutation.target),
+    update(next) {
+      if (next.type !== node.type) return false;
+      if (next.attrs.language !== node.attrs.language) menu.show(next.attrs.language);
+      node = next;
+      menu.disabled = !view.editable;
+      return true;
+    },
+    stopEvent: (event) => tools.contains(event.target),
+    ignoreMutation: (mutation) => tools.contains(mutation.target),
   };
 }
 
@@ -932,7 +966,7 @@ function createEditor(mount, { placeholder, onChange, onPaste, copyText, drawFil
     editable: () => !readOnly,
     attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "Note" },
     handleTextInput: (...input) => leaveOutUnsavable(...input) || prefixOnSpace(...input),
-    nodeViews: { code_block: (node) => boxView(node, copyText), file: (node) => fileView(node, drawFile) },
+    nodeViews: { code_block: (node, view, getPos) => boxView(node, view, getPos, copyText), file: (node) => fileView(node, drawFile) },
     handlePaste(_, event) {
       if (onPaste(event)) return true;
       const text = event.clipboardData.getData("text/plain");

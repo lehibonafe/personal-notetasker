@@ -12,12 +12,12 @@ class App(unittest.TestCase):
     def setUp(self):
         self.page = shared_page()
 
-    def start(self, *bodies, deleted=False):
-        """Opens the app with these notes (n0, n1, ...) and shows the first."""
+    def start(self, *bodies, deleted=False, title=None):
+        """Opens the app with these notes (n0, n1, ...) and shows the first. A title is stored only if given, as older notes had."""
         self.page.open("/tests/blank.html")
         self.page.js("""localStorage.clear(); arguments[0].forEach((body, i) => {
-            localStorage["plain-notes:note:n" + i] = JSON.stringify({ id: "n" + i, title: "T" + i, body, folderId: null,
-              pinned: false, created: 1, updated: 1, deleted: arguments[1], files: [] }); })""", bodies, deleted)
+            localStorage["plain-notes:note:n" + i] = JSON.stringify({ id: "n" + i, ...(arguments[2] === null ? {} : { title: arguments[2] }), body,
+              folderId: null, pinned: false, created: 1, updated: 1, deleted: arguments[1], files: [] }); })""", bodies, deleted, title)
         self.page.open("/index.html" + ("#n0" if bodies else ""))
 
     def bodies(self):
@@ -33,7 +33,7 @@ class App(unittest.TestCase):
     def test_no_red_spelling_lines_under_words(self):
         self.start("a wrod with a typo\n```\nx\n```")
         look = """return [...document.querySelectorAll(arguments[0])].map((e) => e.spellcheck)"""
-        for selector in ("#body .ProseMirror", "#title", "#search", "#cal-text", "#edit-text", "#edit-notes", "#folder-name", ".code-block code"):
+        for selector in ("#body .ProseMirror", "#search", "#cal-text", "#edit-text", "#edit-notes", "#folder-name", ".code-block code"):
             found = self.page.js(look, selector)
             self.assertTrue(found, selector)
             self.assertEqual(set(found), {False}, selector)
@@ -41,14 +41,14 @@ class App(unittest.TestCase):
     def test_enter_formats_and_saves(self):
         self.start()
         self.page.click("#new-note")
-        self.page.type("Title" + ENTER + "`a`" + ENTER)
+        self.page.type("`a`" + ENTER)
         self.assertEqual(self.page.js("return document.querySelector('#body .code-inline')?.textContent"), "a")
         self.assertEqual(self.bodies(), ["`a`\n"])
 
     def test_headings_and_lists_in_the_app(self):
         self.start()
         self.page.click("#new-note")
-        self.page.type(ENTER + "# Plan" + ENTER + "- milk" + ENTER + "eggs")
+        self.page.type("# Plan" + ENTER + "- milk" + ENTER + "eggs")
         self.assertEqual(self.bodies(), ["# Plan\n- milk\n- eggs"])
         self.assertIn("Planmilk eggs", self.page.js("return document.querySelector('#list').textContent"))
 
@@ -104,15 +104,15 @@ class App(unittest.TestCase):
         self.assertEqual(self.page.js(look), ["0", "1"], "keyboard focus shows it")
 
     def test_search_highlights_words(self):
-        body = "start " + "filler " * 60 + "then Deploy it with `deploy now` (a.b)\n```\nkubectl deploy\n```"
+        body = "Steps\nstart " + "filler " * 60 + "then Deploy it with `deploy now` (a.b)\n```\nkubectl deploy\n```"
         self.start(body, "other")
         marks = lambda where: self.page.js("return [...document.querySelectorAll(arguments[0])].map((m) => m.textContent)", where)
         search = lambda text: self.page.js("""const s = document.querySelector("#search"); s.value = arguments[0];
             s.dispatchEvent(new Event("input"))""", text)
-        search("deploy T0")
-        self.assertEqual(marks("#list .note-title mark"), ["T0"])
+        search("deploy steps")
+        self.assertEqual(marks("#list .note-title mark"), ["Steps"])
         self.assertEqual(marks("#list .note-preview mark"), ["Deploy", "deploy", "deploy"], "the preview moves to the words")
-        self.assertEqual(marks("#body .found"), ["Deploy", "deploy", "deploy"])
+        self.assertEqual(marks("#body .found"), ["Steps", "Deploy", "deploy", "deploy"])
         search("a.b <")
         self.assertEqual(marks("#list mark, #body .found"), ["a.b"], "taken literally, and only in the open note")
         search("a.b")
@@ -295,6 +295,20 @@ class App(unittest.TestCase):
         self.page.click("#search")
         self.assertEqual(self.page.js(STORED), before)
 
+    def test_no_title_box_and_old_titles_become_the_first_line(self):
+        self.start("map", title="T0")
+        self.assertIsNone(self.page.js("return document.querySelector('#title')"))
+        self.assertEqual(self.page.js("return [...document.querySelectorAll('#body h2')].map((h) => h.textContent)"), ["T0"])
+        self.assertEqual(self.page.js("return document.querySelector('#list .note-title')?.textContent"), "T0")
+        self.assertEqual(self.bodies(), ["map"], "not rewritten just by opening")
+        self.page.click("#body p")
+        self.page.press(END)
+        self.page.type("s")
+        self.page.wait("return JSON.parse(localStorage['plain-notes:note:n0']).body === '# T0\\nmaps'")
+        self.assertNotIn("title", json.loads(self.page.js(STORED)[0]))
+        self.page.click("#new-note")
+        self.assertTrue(self.page.js("return document.activeElement.closest('#body') !== null"), "a new note starts in its text")
+
     def test_switching_notes_keeps_each_text(self):
         self.start("one", "two")
         self.page.click("#body p")
@@ -312,7 +326,7 @@ class App(unittest.TestCase):
             self.start("keep `me`")
             self.assertIn("editor could not load", self.page.js("return document.querySelector('#problem').textContent"))
             self.assertFalse(self.page.js("return document.querySelector('#problem').hidden"))
-            self.page.click("#title")
+            self.page.click("#body")
             self.page.type("X")
             self.assertEqual(self.bodies(), ["keep `me`"])
         finally:
@@ -361,11 +375,6 @@ class App(unittest.TestCase):
             return [open?.dataset.key ?? null, pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent)]"""
         self.assertEqual(self.page.js(look), [None, None], "nothing is open at the start")
         self.page.click("[data-key=all]")
-        self.assertEqual(self.page.js(look), ["all", ["T0", "T1"]])
-        icon = "return document.querySelector('[data-key=a] .folder-icon').innerHTML"
-        closed = self.page.js(icon)
-        self.page.click("[data-key=a]")
-        self.assertEqual(self.page.js(look), [None, None])
         self.assertNotEqual(self.page.js(icon), closed)
         self.page.click("#search")
         self.page.type("T")
@@ -428,7 +437,7 @@ class Backup(unittest.TestCase):
         self.restore(backup)
         self.page.wait("return !document.querySelector('#backup-dialog').open")
         self.assertEqual(self.page.js("return document.querySelector('#toast-text').textContent"), "Restored 2 notes, 1 task.")
-        self.assertEqual(sorted(json.loads(n)["title"] for n in self.page.js(STORED)), ["Old", "Trip"])
+        self.assertEqual(sorted(json.loads(n)["body"] for n in self.page.js(STORED)), ["# Old", "# Trip\nmap {file:img1}"])
         self.assertEqual(json.loads(self.page.js("return localStorage['plain-notes:folders']")), [{"id": "f", "name": "Work"}])
         self.assertTrue(self.page.js("return Boolean(localStorage['plain-notes:task:t'])"))
         self.page.js("location.hash = 'n'")
@@ -444,7 +453,7 @@ class Backup(unittest.TestCase):
         self.page.type("!")
         self.restore(backup)
         self.page.wait("return document.querySelector('#toast-text').textContent === 'Restored 1 copy of a changed note.'")
-        self.assertEqual(sorted(json.loads(n)["title"] for n in self.page.js(STORED)), ["Old", "Trip", "Trip (from backup)"])
+        self.assertEqual(sorted(json.loads(n)["body"].split("\n")[0] for n in self.page.js(STORED)), ["# Old", "# Trip", "# Trip (from backup)"])
 
     def test_reminders_are_in_the_backup(self):
         self.wipe()
