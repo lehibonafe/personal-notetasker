@@ -13,8 +13,8 @@ const $ = (id) => document.getElementById(id);
 const notes = new Map(); // id -> { id, body, folderId, pinned, created, updated, deleted, files }
 let folders = [];        // [{ id, name }]
 let inTasks = false;     // on a phone, whether the Tasks tab is shown instead of Notes
-let view = "all";        // what was last clicked in the sidebar: "all", "trash", or a folder id
-let viewShown = false;   // whether All notes or Trash is dropped down to show its notes
+let view = null;         // what was last clicked in the sidebar: "trash", a folder id, or null
+let viewShown = false;   // whether Trash is dropped down to show its notes
 let query = "";
 let openId = null;
 let sync = null;         // set at the end, if config.js is filled in
@@ -232,7 +232,7 @@ const OPEN_FOLDER = FOLDER_ICON('<path d="M3 17V7a2 2 0 0 1 2-2h4l2 2.5h6a2 2 0 
 
 function renderViews() {
   closeFolderMenu();
-  const items = [["all", "All notes"], ...folders.map((f) => [f.id, f.name]), ["trash", "Trash"]];
+  const items = [...folders.map((f) => [f.id, f.name]), ["trash", "Trash"]];
 
   const buttons = items.map(([id, name]) => {
     const button = el("button", "view");
@@ -242,7 +242,7 @@ function renderViews() {
     const opened = notes.get(openId);
     const open = folder ? Boolean(opened && !opened.deleted && opened.folderId === id) : id === view && viewShown && !query.trim();
     button.append(el("span", "name", name));
-    if (!folder) { // a folder has one note: nothing to drop down or count
+    if (!folder) { // Trash; a folder has one note: nothing to drop down or count
       button.setAttribute("aria-expanded", String(open));
       button.append(el("span", "count", notesIn(id).length));
     }
@@ -283,7 +283,8 @@ function renderViews() {
   pane.hidden = !searching && !viewShown;
   if (!searching) {
     const at = buttons.findIndex((item) => item.dataset.key === view || item.firstChild.dataset?.key === view);
-    buttons.splice(at + 1, 0, pane);
+    if (at < 0) buttons.push(pane);
+    else buttons.splice(at + 1, 0, pane);
   }
   refill($("views"), buttons);
   if (searching) $("views").before(pane);
@@ -311,7 +312,7 @@ function renderList() {
   // Not shown on the page: the list is under its folder. This names the list for screen readers.
   $("list-pane").setAttribute("aria-label", searching
     ? "Search results"
-    : { all: "All notes", trash: "Trash" }[view] || folder.name);
+    : view === "trash" ? "Trash" : folder?.name || "Notes");
 
   const actions = [];
   const action = (text, onclick) => {
@@ -334,7 +335,7 @@ function renderList() {
     if (preview) link.append(marked("note-preview", preview, pattern));
     const namedFile = pattern && note.files.find((f) => f.name.search(pattern) >= 0)?.name;
     const attached = namedFile || (note.files.length === 1 ? "1 file" : note.files.length && note.files.length + " files");
-    const meta = [note.pinned && "Pinned", formatDate(note.updated), attached, (searching || view === "all") && folderOf(note)?.name];
+    const meta = [note.pinned && "Pinned", formatDate(note.updated), attached, searching && folderOf(note)?.name];
     const details = el("span", "note-meta");
     meta.filter(Boolean).forEach((part, i) => details.append(i ? " · " : "", part === namedFile ? marked("", part, pattern) : part));
     link.append(details);
@@ -385,7 +386,7 @@ function renderTabs() {
 }
 
 function render() {
-  if (!["all", "trash"].includes(view) && !folders.some((f) => f.id === view)) view = "all";
+  if (view !== "trash" && !folders.some((f) => f.id === view)) view = null;
   renderTabs();
   renderViews();
   renderList();
@@ -395,7 +396,7 @@ function render() {
 
 /* ---------- Moving around ---------- */
 
-// Opens a folder's note. All notes and Trash drop down to show their notes, or close if they are open.
+// Opens a folder's note. Trash drops down to show its notes, or closes if it is open.
 function showView(id) {
   if (folders.some((f) => f.id === id)) return openFolder(id);
   viewShown = id !== view || !viewShown || Boolean(query.trim());
@@ -439,19 +440,17 @@ function startNote(folderId) {
   };
   notes.set(note.id, note); // first written to storage once something is typed
   openNote(note.id);
-  $("title").focus();
+  noteEditor?.focus();
 }
 
-// A note in no folder, as each folder has only its own one.
+// Every note is in a folder of its own, so a new note starts by naming its folder.
 function createNote() {
-  view = "all";
-  viewShown = true;
-  query = $("search").value = "";
-  startNote(null);
+  openFolderDialog(null);
 }
 
 // Opens a folder's one note, or starts it.
 function openFolder(id) {
+  widenTasks(false); // even for the note that is already open
   view = id;
   viewShown = false;
   query = $("search").value = "";
@@ -665,7 +664,7 @@ function deleteFolder(withNotes) {
     if (!isBlank(note)) saveNote(note);
   }
   if (trashed.some((n) => n.id === openId) || inside.some((n) => n.id === openId && isBlank(n))) closeNote();
-  render(); // Shows All notes if this folder was being shown.
+  render(); // Shows no folder if this one was being shown.
   ($("views").querySelector("[aria-current]") || $("views").querySelector("button")).focus();
 
   showToast(withNotes ? "Folder and notes deleted" : "Folder deleted", () => {

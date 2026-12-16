@@ -8,22 +8,26 @@ const type=(i,v)=>{if(i==='body'){const e=w.eval('noteEditor').view;e.dispatch(e
 const items=()=>[...d.querySelectorAll('#list a')];const v=n=>[...d.querySelectorAll('#views button')].find(b=>(b.getAttribute('aria-label')||b.textContent).startsWith(n));
 const shown=()=>d.querySelector('.list-pane').getAttribute('aria-label'),kb=n=>v('Options for '+n);
 const stored=()=>Object.keys(localStorage).filter(k=>k.includes('note:')).length;
+const kept=()=>w.eval('[...notes.values()].filter(n=>!n.deleted).length');
+// New note names a folder, and the folder holds the note.
+const nn=async name=>{$('new-note').click();$('folder-name').value=name;$('folder-save').click();await w8()};
 ok('empty start',items().length===0&&!$('no-note').hidden);
 ok('no folder open at start',!d.querySelector('#views [aria-expanded=true]')&&$('list-pane').hidden);
-$('new-note').click();await w8();ok('editor opens, text focused, no title box',!$('editor').hidden&&!!d.activeElement.closest('#body')&&!$('title'));ok('blank not stored',stored()===0);
-$('new-note').click();await w8();ok('blank discarded',items().length===1);
-type('body','Shopping <b>x</b>\nmilk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));{const cs=w.getComputedStyle(d.querySelector('#list a[aria-current]')),fv=d.querySelector('#views .view[aria-current]');const probe=d.createElement('i');probe.style.color='var(--selected)';d.body.append(probe);const sel=w.getComputedStyle(probe).color;probe.remove();ok('open note: grey background, no bar',cs.backgroundColor===sel&&cs.boxShadow==='none');ok('current folder: no background',fv&&w.getComputedStyle(fv).backgroundColor==='rgba(0, 0, 0, 0)');}ok('note title size',w.getComputedStyle(d.querySelector('#list .note-title')).fontSize==='15px');
+$('new-note').click();ok('new note asks for its folder name',$('folder-dialog').open&&$('folder-name').value==='');$('folder-name').value='Shop';$('folder-save').click();await w8();
+ok('editor opens, text focused, no title box',!$('editor').hidden&&!!d.activeElement.closest('#body')&&!$('title'));ok('blank not stored',stored()===0);
+w.eval('closeNote()');await w8();ok('blank discarded',w.eval('notes.size')===0);v('Shop').click();await w8();
+type('body','Shopping <b>x</b>\nmilk\neggs');ok('saved',stored()===1&&$('status').textContent.startsWith('Saved'));ok('no html injection',!d.querySelector('#list b'));type('search','Shopping');{const cs=w.getComputedStyle(d.querySelector('#list a[aria-current]'));const probe=d.createElement('i');probe.style.color='var(--selected)';d.body.append(probe);const sel=w.getComputedStyle(probe).color;probe.remove();ok('open note: grey background, no bar',cs.backgroundColor===sel&&cs.boxShadow==='none');}ok('note title size',w.getComputedStyle(d.querySelector('#list .note-title')).fontSize==='15px');type('search','');{const fv=d.querySelector('#views .view[aria-current]');ok('current folder: no background',fv&&w.getComputedStyle(fv).backgroundColor==='rgba(0, 0, 0, 0)');}
 v('+ New').click();ok('dialog',$('folder-dialog').open);$('folder-name').value='Work';$('folder-save').click();await w8();
-ok('folder made, its note open',shown()==='Work'&&!$('folder-dialog').open&&!$('editor').hidden&&d.activeElement===$('title'));
-type('title','Meeting');type('body','agenda');ok('note in folder',!$('note-folder')&&items().length===1&&w.eval('notes.get(openId).folderId===folders[0].id'));
-v('Work').click();await w8();$('new-note').click();await w8();ok('new note is in no folder',w.eval('notes.get(openId).folderId')===null&&shown()==='All notes');w.eval('closeNote()');await w8();v('Work').click();await w8();items()[0].click();await w8();
-ok('no No-folder item',!v('No folder')&&!!v('Trash'));ok('trash has icon and name, at the bottom of the sidebar',!!v('Trash').querySelector('svg')&&v('Trash').textContent==='Trash0'&&$('views').lastChild===v('Trash')&&w.innerHeight-v('Trash').getBoundingClientRect().bottom<30);v('All').click();ok('all has 2',items().length===2&&items()[0].textContent.includes('Meeting'));
-items()[1].click();await w8();ok('open by click',$('body').textContent.startsWith('Shopping'));ok('pin label',$('pin').title==='Pin note');$('pin').click();ok('pin first',items()[0].textContent.includes('Pinned'));ok('unpin label',$('pin').getAttribute('aria-label')==='Unpin note'&&$('pin').classList.contains('on'));
+ok('folder made, its note open',shown()==='Work'&&!$('folder-dialog').open&&!$('editor').hidden&&!!d.activeElement.closest('#body'));
+type('body','Meeting\nagenda');ok('note in folder',!$('note-folder')&&items().length===1&&w.eval('folderOf(notes.get(openId)).name')==='Work');
+$('new-note').click();$('folder-cancel').click();await w8();ok('cancelled new note makes nothing',!$('folder-dialog').open&&w.eval('folders.length')===2&&kept()===2);
+ok('no No-folder item',!v('No folder')&&!!v('Trash'));ok('trash has icon and name, at the bottom of the sidebar',!!v('Trash').querySelector('svg')&&v('Trash').textContent==='Trash0'&&$('views').lastChild===v('Trash')&&w.innerHeight-v('Trash').getBoundingClientRect().bottom<30);ok('no All notes item',!v('All')&&$('views').querySelectorAll('.view').length===3);
+v('Shop').click();await w8();ok('open by click',$('body').textContent.startsWith('Shopping'));ok('pin label',$('pin').title==='Pin note');$('pin').click();ok('pin first',items()[0].textContent.includes('Pinned'));ok('unpin label',$('pin').getAttribute('aria-label')==='Unpin note'&&$('pin').classList.contains('on'));
 type('search','agenda');ok('search',items().length===1);type('search','zzz');ok('search none',!$('list-empty').hidden);type('search','');
-$('trash').click();await w8();ok('trashed',items().length===1&&$('editor').hidden&&!$('toast').hidden);$('toast-undo').click();ok('undo',items().length===2);
+$('trash').click();await w8();ok('trashed',items().length===0&&$('editor').hidden&&!$('toast').hidden);$('toast-undo').click();ok('undo',items().length===1);
 items()[0].click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash readonly',!w.eval('noteEditor').view.editable&&!$('restore').hidden&&$('pin').hidden);
 $('restore').click();ok('restored',items().length===0);
-v('All').click();let a=[];const C=w.URL.createObjectURL;w.URL.createObjectURL=b=>{a.push(b);return C.call(w.URL,b)};{const K0=w.HTMLElement.prototype.click;w.HTMLAnchorElement.prototype.click=function(){if(!this.download)K0.call(this)}};
+let a=[];const C=w.URL.createObjectURL;w.URL.createObjectURL=b=>{a.push(b);return C.call(w.URL,b)};{const K0=w.HTMLElement.prototype.click;w.HTMLAnchorElement.prototype.click=function(){if(!this.download)K0.call(this)}};
 
 const until=async(fn,t=4000)=>{for(const e=Date.now()+t;Date.now()<e;){if(await fn())return true;await w8(30)}return false};
 const keys=()=>new Promise((r,j)=>{const q=indexedDB.open('plain-notes');q.onsuccess=()=>{const g=q.result.transaction('files').objectStore('files').getAllKeys();g.onsuccess=()=>{q.result.close();r(g.result)}};q.onerror=j});
@@ -31,14 +35,14 @@ const png=await new Promise(r=>{const c=document.createElement('canvas');c.width
 const att=async fs=>{w.addFiles(fs.map(([b,n,t])=>new w.File([b],n,{type:t})))};
 const tiles=()=>[...d.querySelectorAll('#body .file')];const drop1=t=>{const e=w.eval('noteEditor').view,p=e.posAtDOM(t,0);e.dispatch(e.state.tr.delete(p,p+1))};const press=t=>{const b=t.getBoundingClientRect(),o={bubbles:true,cancelable:true,button:0,detail:1,clientX:b.x+b.width/2,clientY:b.y+b.height/2};for(const k of ['mousedown','mouseup','click'])t.dispatchEvent(new w.MouseEvent(k,o))};
 
-{$('new-note').click();await w8();const src='Run `npm ci` or ``npm test`` first.\n```js\nconst a = `x${1}`;\n  if (a < 2) {}\n```\nafter <b>it</b>\n```one\nliner```\n```quick```\nopen ``` end';
+{await nn('Code');const src='Run `npm ci` or ``npm test`` first.\n```js\nconst a = `x${1}`;\n  if (a < 2) {}\n```\nafter <b>it</b>\n```one\nliner```\n```quick```\nopen ``` end';
 const B=$('body'),blk=()=>[...B.querySelectorAll('pre code')].map(x=>x.textContent),inl=()=>[...B.querySelectorAll('.code-inline')].map(x=>x.textContent);
 type('body',src);ok('inline code',JSON.stringify(inl())==='["npm ci","npm test"]');
 ok('blocks',JSON.stringify(blk())===JSON.stringify(['const a = `x${1}`;\n  if (a < 2) {}','liner','quick'])&&!B.querySelector('.code-bar')&&!!B.querySelector('.code-block .copy-code'));
 ok('rest literal, no html',B.textContent.includes('open ``` end')&&B.textContent.includes('after <b>it</b>')&&!B.querySelector('b'));
 ok('list has no backticks',items().some(x=>x.textContent.includes('Run npm ci or npm test first.')));
-$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash shows code',blk().length===3);$('delete-forever').click();await w8();v('All').click();}
-$('new-note').click();await w8();await att([[png,'trip ü.png','image/png'],['<svg xmlns="http://www.w3.org/2000/svg"><script>parent.hacked=1<\/script></svg>','x.svg','image/svg+xml'],['hello file','notes.txt','text/plain']]);
+$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash shows code',blk().length===3);$('delete-forever').click();await w8();}
+await nn('Trip');await att([[png,'trip ü.png','image/png'],['<svg xmlns="http://www.w3.org/2000/svg"><script>parent.hacked=1<\/script></svg>','x.svg','image/svg+xml'],['hello file','notes.txt','text/plain']]);
 ok('files added',await until(()=>tiles().length===3&&d.querySelector('#body .file img')));
 ok('photo shows, svg+txt do not',d.querySelectorAll('#body .file img').length===1&&tiles()[2].textContent.includes('10 B'));
 ok('titled by file, count in list',items().some(x=>x.textContent.includes('trip ü.png')&&x.textContent.includes('3 files')));
@@ -57,26 +61,26 @@ ok('real text wins over its picture',!P($('body'),'Quarterly numbers\nare up'));
 while(tiles().length>n0)drop1(tiles().pop());await w8()}const k0=(await keys()).length;
 const dd=new w.DataTransfer();dd.items.add(new w.File(['dropped'],'d.log'));const de=new w.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dd});$('body').dispatchEvent(de);ok('drop file',de.defaultPrevented&&await until(()=>tiles().length===4));
 const de2=new w.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dd});$('views').dispatchEvent(de2);await w8(150);ok('drop outside ignored safely',de2.defaultPrevented&&tiles().length===4);
-$('new-note').click();await w8();att([['quick','q.txt','text/plain']]);v('All').click();items().find(x=>x.textContent.includes('Meeting')).click();ok('leaving while adding keeps file',await until(()=>items().some(x=>x.textContent.includes('q.txt'))));
+await nn('Quick');att([['quick','q.txt','text/plain']]);v('Work').click();ok('leaving while adding keeps file',await until(()=>{type('search','q.txt');return items().some(x=>x.textContent.includes('q.txt'))}));
 items().find(x=>x.textContent.includes('q.txt')).click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();ok('trash: file still shows',tiles().length===1&&(await keys()).length===k0+2);
-$('delete-forever').click();ok('delete forever erases file',await until(async()=>(await keys()).length===k0+1));v('All').click();
-items().find(x=>x.textContent.includes('trip')).click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();$('delete-forever').click();await w8(200);v('All').click();ok('two text notes left',items().length===2);{const L='plain-notes:loose-files',o=JSON.parse(localStorage[L]);ok('fresh loose files kept',(await keys()).length>0);for(const i in o)o[i]=1;localStorage[L]=JSON.stringify(o)}
-await nav('/index.html?3');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('persists reload',items().length===2);ok('day-old loose files erased',await until(async()=>(await keys()).length===0));
+$('delete-forever').click();ok('delete forever erases file',await until(async()=>(await keys()).length===k0+1));
+type('search','trip');items().find(x=>x.textContent.includes('trip')).click();await w8();$('trash').click();await w8();v('Trash').click();items()[0].click();await w8();$('delete-forever').click();await w8(200);ok('two text notes left',kept()===2);{const L='plain-notes:loose-files',o=JSON.parse(localStorage[L]);ok('fresh loose files kept',(await keys()).length>0);for(const i in o)o[i]=1;localStorage[L]=JSON.stringify(o)}
+await nav('/index.html?3');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('persists reload',kept()===2);ok('day-old loose files erased',await until(async()=>(await keys()).length===0));
 
 const H=()=>d.documentElement.dataset,bg=()=>w.getComputedStyle(d.body).backgroundColor;
 ok('theme follows system by default',H().theme===(w.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')&&!localStorage['plain-notes:theme']);
 if(H().theme==='dark')$('theme').click();ok('light bg',bg()==='rgb(255, 255, 255)'&&$('theme').title==='Switch to dark theme');
 $('theme').click();ok('dark bg',bg()==='rgb(17, 17, 17)'&&$('theme').getAttribute('aria-label')==='Switch to light theme');
 const ev=(t,o)=>{const e=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:true,...o});t.dispatchEvent(e);return e};
-items()[0].click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
+v('Shop').click();await w8();w.eval('noteEditor').focus();ok('no code font button',!$('code-font'));ok('tab key left alone',!ev(d.activeElement,{key:'Tab'}).defaultPrevented);
 ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activeElement===$('search'));
-const c0=items().length;ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n',items().length===c0+1&&!!d.activeElement.closest('#body'));
-ev(d.activeElement,{key:'N',code:'KeyN',altKey:true,shiftKey:true});ok('alt+shift+n',$('folder-dialog').open&&$('folder-dialog-title').textContent==='New folder'&&$('folder-name').value===''&&items().length===c0+1);$('folder-dialog').close();
+const c0=kept();ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n asks for a name',$('folder-dialog').open&&$('folder-name').value===''&&kept()===c0);$('folder-dialog').close();
+ev(d.activeElement,{key:'N',code:'KeyN',altKey:true,shiftKey:true});ok('alt+shift+n',$('folder-dialog').open&&$('folder-dialog-title').textContent==='New folder'&&$('folder-name').value===''&&kept()===c0);$('folder-dialog').close();
 f.style.width='375px';await w8();ev(d.activeElement,{key:'k',ctrlKey:true});ok('ctrl+k on narrow',d.activeElement===$('search')&&$('editor').hidden);f.style.width='1300px';await w8();
 localStorage['plain-notes:font']='code';await nav('/index.html?4');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('theme remembered, old font setting ignored',H().theme==='dark'&&w.getComputedStyle($('body')).fontFamily.startsWith('"IBM Plex Sans"')&&items().length===2);
 localStorage['plain-notes:theme']='light';await w8(300);ok('theme syncs across tabs',H().theme==='light');
 // other tab = this parent page
-const k=Object.keys(localStorage).find(k=>k.includes('note:'));const n=JSON.parse(localStorage[k]);n.body='Changed elsewhere';localStorage[k]=JSON.stringify(n);await w8(300);ok('cross-tab',d.body.textContent.includes('Changed elsewhere'));
+const k=Object.keys(localStorage).find(k=>k.includes('note:'));const n=JSON.parse(localStorage[k]);n.body='Changed elsewhere';localStorage[k]=JSON.stringify(n);await w8(300);type('search','elsewhere');ok('cross-tab',items().some(x=>x.textContent.includes('Changed elsewhere')));type('search','');
 v('Work').click();
 const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));const M=$('folder-menu');let K=()=>kb('Work');
 ok('kebab beside folder, no list heading',K().parentElement===v('Work').parentElement&&M.hidden&&!d.querySelector('.list-pane h2'));
@@ -87,18 +91,18 @@ K().click();d.body.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true}
 K().click();{const a=K().getBoundingClientRect(),b=M.getBoundingClientRect();ok('menu opens by its folder, on screen',Math.abs(b.top-a.bottom)<10&&b.left>=0&&b.right<=w.innerWidth&&b.left<=a.right&&b.right>=a.left)}
 d.dispatchEvent(new w.Event('scroll'));ok('scrolling closes, focus back',M.hidden&&d.activeElement===K());
 K().click();$('folder-rename').click();ok('rename dialog',$('folder-dialog').open&&M.hidden&&$('folder-name').value==='Work');$('folder-name').value='Office';$('folder-save').click();await w8();ok('renamed',shown()==='Office'&&!!v('Office'));
-ok('no kebab on All notes or Trash',!kb('All')&&!kb('Trash')&&d.querySelectorAll('.folder-kebab').length===1);v('All').click();kb('Office').click();$('folder-rename').click();ok('menu works on a folder not being shown',$('folder-name').value==='Office'&&shown()==='All notes');$('folder-cancel').click();v('Office').click();K=()=>kb('Office');
+ok('no kebab on Trash, one on each folder',!kb('Trash')&&d.querySelectorAll('.folder-kebab').length===w.eval('folders.length'));v('Shop').click();await w8();kb('Office').click();$('folder-rename').click();ok('menu works on a folder not being shown',$('folder-name').value==='Office'&&shown()==='Shop');$('folder-cancel').click();v('Office').click();K=()=>kb('Office');
 type('search','a');ok('search is named',shown()==='Search results');type('search','');
 const D=$('delete-dialog'),del=()=>{K().click();$('folder-delete').click()},dead=()=>Object.keys(localStorage).filter(k=>k.includes('note:')&&JSON.parse(localStorage[k]).deleted).length;
 del();ok('delete dialog counts',D.open&&$('delete-text').textContent.includes('1 note.')&&!$('delete-all').hidden);$('delete-cancel').click();ok('cancel keeps folder',!!v('Office')&&!D.open);
-items()[0].click();await w8();del();$('delete-all').click();await w8();ok('folder+notes to trash, editor closed',!v('Office')&&items().length===1&&dead()===1&&$('editor').hidden&&!D.open);
-ok('focus kept',d.activeElement.dataset.key==='all');
+items()[0].click();await w8();del();$('delete-all').click();await w8();ok('folder+notes to trash, editor closed',!v('Office')&&items().length===0&&dead()===1&&$('editor').hidden&&!D.open);
+ok('focus kept in the sidebar',!!d.activeElement.closest('#views'));
 $('toast-undo').click();await w8();ok('undo folder delete',!!v('Office')&&items().length===1&&shown()==='Office'&&dead()===0);
 $('folder-dialog');v('+ New').click();$('folder-name').value='Empty';$('folder-save').click();await w8();K=()=>kb('Empty');del();ok('empty folder: one choice',$('delete-all').hidden&&$('delete-keep').textContent==='Delete folder');$('delete-keep').click();ok('empty deleted',!v('Empty'));
 v('+ New').click();$('folder-name').value='Spare';$('folder-save').click();await w8();v('Office').click();K=()=>kb('Spare');del();$('delete-keep').click();ok('deleting another folder stays put',!v('Spare')&&shown()==='Office');$('toast-undo').click();ok('undoing it stays put',!!v('Spare')&&shown()==='Office');del();$('delete-keep').click();
-K=()=>kb('Office');v('Office').click();del();$('delete-keep').click();ok('folder removed, notes kept',items().length===2&&!v('Office')&&!kb('Office'));
-items()[0].click();await w8();$('trash').click();await w8();v('Trash').click();d.querySelector('#list-actions button').click();ok('empty trash',items().length===0&&!$('list-actions').offsetHeight&&stored()===1);
-v('All').click();items()[0].click();await w8();
+K=()=>kb('Office');v('Office').click();del();$('delete-keep').click();ok('folder removed, notes kept',kept()===2&&!v('Office')&&!kb('Office'));
+v('Shop').click();await w8();$('trash').click();await w8();v('Trash').click();d.querySelector('#list-actions button').click();ok('empty trash',items().length===0&&!$('list-actions').offsetHeight&&stored()===1);
+w.location.hash='#'+encodeURIComponent(w.eval('[...notes.values()].find(n=>!n.deleted).id'));await w8();
 w.Storage.prototype.setItem=()=>{throw new Error('q')};type('body','more');ok('quota warning',!$('problem').hidden&&$('status').textContent==='Not saved');
 ok('svg script never ran',!window.hacked&&!w.hacked);}catch(e){out.push('FAIL threw '+e.stack)}
 window.report=out;})()</script>
