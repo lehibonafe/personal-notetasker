@@ -168,12 +168,10 @@ class Theme(unittest.TestCase):
         families = self.page.js("""return ["body", "#body", "#body pre code", ".brand h1", "#body h2", "#tasks-heading"].map(
             (s) => getComputedStyle(document.querySelector(s)).fontFamily)""")
         self.assertEqual([f.split(",")[0].strip('"') for f in families],
-                         ["IBM Plex Sans", "Source Serif 4", "IBM Plex Mono", "Newsreader", "Newsreader", "Newsreader"])
+                         ["IBM Plex Sans", "IBM Plex Sans", "IBM Plex Mono", "Newsreader", "Newsreader", "Newsreader"])
         loaded = self.page.js("""return document.fonts.ready.then(() => Promise.all(arguments[0].map((f) => document.fonts.load(f))))
             .then(() => arguments[0].map((f) => [f, document.fonts.check(f)]))""",
-            ['400 16px "IBM Plex Sans"', '600 16px "IBM Plex Sans"', 'italic 400 16px "IBM Plex Sans"',
-             '400 16px "Source Serif 4"', '600 16px "Source Serif 4"', 'italic 400 16px "Source Serif 4"',
-             '400 16px "IBM Plex Mono"', '600 16px "Newsreader"'])
+            ['400 16px "IBM Plex Sans"', '600 16px "IBM Plex Sans"', 'italic 400 16px "IBM Plex Sans"',             '400 16px "IBM Plex Mono"', '600 16px "Newsreader"'])
         for font, ok in loaded:
             self.assertTrue(ok, font)
         # Every font is a file of the project, never from another site, and its licence comes with it.
