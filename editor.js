@@ -848,7 +848,11 @@ function languageMenu(language) {
   menu.show = (name) => {
     [...menu.options].filter((option) => option.dataset.other).forEach((option) => option.remove());
     const known = languageOf(name);
-    if (name.trim() && !known) menu.append(Object.assign(new Option(name, name), { dataset: { other: "1" } }));
+    if (name.trim() && !known) {
+      const other = new Option(name, name);
+      other.dataset.other = "1"; // dataset can only be added to, not replaced
+      menu.append(other);
+    }
     menu.value = known || name.trim();
   };
   menu.show(language);

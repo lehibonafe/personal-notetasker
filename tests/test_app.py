@@ -4,7 +4,7 @@ import unittest
 
 from firefox import BACKSPACE, CTRL, DOWN, END, ENTER, ESCAPE, HOME, RIGHT, ROOT, Handler, shared_page
 
-CHECKS = 94
+CHECKS = 95
 STORED = """return Object.keys(localStorage).filter((k) => k.startsWith("plain-notes:note:")).map((k) => localStorage[k])"""
 
 
@@ -23,6 +23,12 @@ class App(unittest.TestCase):
     def bodies(self):
         return [json.loads(note)["body"] for note in self.page.js(STORED)]
 
+    def search(self, words):
+        """Searches for these words, which lists the notes that have them."""
+        self.page.click("#search")
+        self.page.js("const s = document.querySelector('#search'); s.value = ''; s.dispatchEvent(new Event('input'))")
+        self.page.type(words)
+
     def test_app_checks(self):
         self.page.open("/tests/app-checks.html")
         self.page.wait("return Boolean(window.report)", 60)
@@ -40,16 +46,17 @@ class App(unittest.TestCase):
 
     def test_enter_formats_and_saves(self):
         self.start()
-        self.page.click("#new-note")
+        self.page.new_note()
         self.page.type("`a`" + ENTER)
         self.assertEqual(self.page.js("return document.querySelector('#body .code-inline')?.textContent"), "a")
         self.assertEqual(self.bodies(), ["`a`\n"])
 
     def test_headings_and_lists_in_the_app(self):
         self.start()
-        self.page.click("#new-note")
+        self.page.new_note()
         self.page.type("# Plan" + ENTER + "- milk" + ENTER + "eggs")
         self.assertEqual(self.bodies(), ["# Plan\n- milk\n- eggs"])
+        self.search("milk")
         self.assertIn("Planmilk eggs", self.page.js("return document.querySelector('#list').textContent"))
 
     def test_folder_buttons_on_a_touch_screen(self):
@@ -139,10 +146,11 @@ class App(unittest.TestCase):
         self.page.click("#body .link")
         self.page.click(".link-box input")
         self.page.type("Docs")
-        self.page.click("[data-key=all]")
+        self.search("two")
         self.page.click("#list a[href='#n1']")
         self.page.wait("return document.querySelector('#body').textContent === 'two'")
         self.assertEqual(sorted(self.bodies()), ["see [Docs](https://a.b)", "two"])
+        self.search("see")
         self.assertIn("see Docs", self.page.js("return document.querySelector('#list').textContent"))
         self.assertTrue(self.page.js("return document.querySelector('.link-box').hidden"))
 
@@ -165,14 +173,17 @@ class App(unittest.TestCase):
         self.page.wait("return location.hash === '#n1' && document.querySelector('#body').textContent === 'two'")
         self.assertTrue(self.page.js("return document.querySelector('#list-pane').hidden"))
         self.page.click("[data-key=b]")
-        self.assertTrue(self.page.js("return document.activeElement === document.querySelector('#title')"), "an empty folder starts its note")
+        self.page.wait("return document.activeElement.closest('#body') !== null")  # an empty folder starts its note
         self.page.type("Plan")
         self.page.click("[data-key=a]")
         self.page.click("[data-key=b]")
-        self.assertEqual(self.page.js("return document.querySelector('#title').value"), "Plan")
-        self.page.click("#new-note")
-        self.page.type("Loose")
-        self.assertEqual({n["title"]: n["folderId"] for n in self.stored().values()}, {"T0": None, "T1": "a", "Plan": "b", "Loose": None})
+        self.page.wait("return document.querySelector('#body').textContent === 'Plan'")
+        # New note asks for a name and makes a folder of that name for it.
+        self.page.new_note("C")
+        self.page.type("Fresh")
+        made = self.page.js("return JSON.parse(localStorage['plain-notes:folders']).find((f) => f.name === 'C')?.id")
+        self.assertIsNotNone(made)
+        self.assertEqual({n["body"]: n["folderId"] for n in self.stored().values()}, {"one": None, "two": "a", "Plan": "b", "Fresh": made})
 
     def test_notes_of_a_folder_are_joined_into_one(self):
         self.start("one ```open", "two", "three")
@@ -239,6 +250,8 @@ class App(unittest.TestCase):
         self.page.open("/tests/blank.html")
         self.page.open("/index.html#n0")
         self.page.wait("return document.querySelector('#body .file img')?.naturalWidth === 300")
+        self.search("one")
+        self.assertIn("one", self.page.js("return document.querySelector('#list').textContent"))
         self.assertNotIn("{file", self.page.js("return document.querySelector('#list').textContent"))
 
     def test_image_is_removed_by_backspace_and_undone(self):
@@ -263,7 +276,7 @@ class App(unittest.TestCase):
         self.paste_image()
         self.page.press(CTRL, "a")
         self.page.press(CTRL, "x")
-        self.page.click("[data-key=all]")
+        self.search("two")
         self.page.click("#list a[href='#n1']")
         self.page.wait("return document.querySelector('#body').textContent === 'two'")
         self.page.click("#body p", 1, 8)
@@ -288,8 +301,8 @@ class App(unittest.TestCase):
         self.start("``a``\n```x```", "- b")
         before = self.page.js(STORED)
         self.page.click("#body")
-        self.page.click("[data-key=all]")
-        for note in ("n1", "n0"):
+        for note, word in (("n1", "b"), ("n0", "x")):
+            self.search(word)
             self.page.click(f"#list a[href='#{note}']")
             self.page.wait(f"return location.hash === '#{note}'")
         self.page.click("#search")
@@ -299,21 +312,21 @@ class App(unittest.TestCase):
         self.start("map", title="T0")
         self.assertIsNone(self.page.js("return document.querySelector('#title')"))
         self.assertEqual(self.page.js("return [...document.querySelectorAll('#body h2')].map((h) => h.textContent)"), ["T0"])
-        self.assertEqual(self.page.js("return document.querySelector('#list .note-title')?.textContent"), "T0")
         self.assertEqual(self.bodies(), ["map"], "not rewritten just by opening")
         self.page.click("#body p")
         self.page.press(END)
         self.page.type("s")
         self.page.wait("return JSON.parse(localStorage['plain-notes:note:n0']).body === '# T0\\nmaps'")
         self.assertNotIn("title", json.loads(self.page.js(STORED)[0]))
-        self.page.click("#new-note")
-        self.assertTrue(self.page.js("return document.activeElement.closest('#body') !== null"), "a new note starts in its text")
+        self.search("maps")
+        self.assertEqual(self.page.js("return document.querySelector('#list .note-title')?.textContent"), "T0")
+        self.page.new_note()  # waits until a new note starts in its text
 
     def test_switching_notes_keeps_each_text(self):
         self.start("one", "two")
         self.page.click("#body p")
         self.page.type("`x`")
-        self.page.click("[data-key=all]")
+        self.search("two")
         self.page.click("#list a[href='#n1']")
         self.page.wait("return document.querySelector('#body').textContent === 'two'")
         texts = sorted(self.bodies())
@@ -336,8 +349,8 @@ class App(unittest.TestCase):
         copy = self.page.folder / "app"
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".*", "tests", "docs"))
         self.page.open(f"file://{copy}/index.html")
-        self.page.click("#new-note")
-        self.page.type(ENTER + "`a`" + ENTER)
+        self.page.new_note()
+        self.page.type("`a`" + ENTER)
         self.assertEqual(self.page.js("return document.querySelector('#body .code-inline')?.textContent"), "a")
 
     def test_colour_menu(self):
@@ -348,7 +361,6 @@ class App(unittest.TestCase):
         self.assertEqual(self.page.js("return document.querySelector('#colour-menu [aria-checked=true]').textContent"), "No colour")
         self.page.click("#colour-menu [data-colour=red]")
         self.assertEqual(self.bodies(), ["{red}one two{/red}"])
-        self.assertIn("one two", self.page.js("return document.querySelector('#list').textContent"))
         self.assertTrue(self.page.js("return document.querySelector('#colour-menu').hidden && document.activeElement.classList.contains('ProseMirror')"))
         # With the keyboard.
         self.page.js("document.getElementById('colour').focus()")
@@ -363,26 +375,25 @@ class App(unittest.TestCase):
         self.page.click("#search")
         self.page.type("orange")
         self.assertEqual(self.page.js("return document.querySelectorAll('#list li').length"), 0)
+        # The list shows the text without its colour marks.
+        self.search("one")
+        self.assertIn("one two", self.page.js("return document.querySelector('#list').textContent"))
 
     def test_no_colour_button_in_trash(self):
         self.start("one", deleted=True)
         self.assertTrue(self.page.js("return document.querySelector('#colour').hidden"))
 
-    def test_all_notes_drops_down(self):
+    def test_no_all_notes_and_search_finds_every_note(self):
         self.start("one", "two")
         self.open_with_folders({"n1": {"folderId": "a"}})
-        look = """const open = document.querySelector("#views [aria-expanded=true].view"), pane = document.querySelector("#list-pane");
-            return [open?.dataset.key ?? null, pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent)]"""
-        self.assertEqual(self.page.js(look), [None, None], "nothing is open at the start")
-        self.page.click("[data-key=all]")
-        self.assertNotEqual(self.page.js(icon), closed)
+        self.assertEqual(self.page.js("return [...document.querySelectorAll('#views .view')].map((b) => b.dataset.key)"), ["a", "b", "trash"])
+        look = """const pane = document.querySelector("#list-pane");
+            return pane.hidden ? null : [...pane.querySelectorAll(".note-title")].map((n) => n.textContent).sort()"""
+        self.assertIsNone(self.page.js(look), "no list at the start")
+        # A note in no folder is still found by search.
         self.page.click("#search")
-        self.page.type("T")
-        self.assertEqual(self.page.js(look), [None, ["T0", "T1"]])
-        self.page.click("[data-key=all]")
-        self.assertEqual(self.page.js(look), ["all", ["T0", "T1"]])
-        self.page.click("[data-key=all]")
-        self.assertEqual(self.page.js(look), [None, None])
+        self.page.type("o")
+        self.assertEqual(self.page.js(look), ["one", "two"])
 
 
 class Backup(unittest.TestCase):

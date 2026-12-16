@@ -9,6 +9,9 @@ from urllib.parse import parse_qs, urlsplit
 from firefox import BACKSPACE, CTRL, ENTER, PORT, Handler, shared_page
 
 KEY = "sb_publishable_test"
+# The notes not in the trash, read from storage as the app reads them.
+KEPT = """Object.keys(localStorage).filter((k) => k.startsWith("plain-notes:note:"))
+    .map((k) => window.cleanNote(JSON.parse(localStorage[k]))).filter((n) => n && !n.deleted)"""
 
 
 class FakeSupabase:
@@ -182,7 +185,13 @@ class Sync(unittest.TestCase):
         self.page.js("document.querySelector('#account').dataset.state = ''; document.querySelector('#sync-now').click()")
 
     def titles(self):
-        return sorted(self.page.js("return [...document.querySelectorAll('#list .note-title')].map((n) => n.textContent)"))
+        return sorted(self.page.js(f"return {KEPT}.map((n) => window.titleOf(n))"))
+
+    TWO_KEPT = f"return {KEPT}.length === 2"
+
+    def open_note(self, id):
+        self.page.js("location.hash = '#' + arguments[0]", id)
+        self.page.wait(f"return location.hash === '#{id}' && !document.querySelector('#editor').hidden")
 
     def remote(self, id, title, body="", **more):
         self.cloud.write("note:" + id, json.dumps(note(id, title, body, **more)))
@@ -211,7 +220,7 @@ class Sync(unittest.TestCase):
 
     def test_typing_syncs_by_itself(self):
         self.sign_in()
-        self.page.click("#new-note")
+        self.page.new_note()
         self.page.type("Title" + ENTER + "hello")
         self.page.wait("return document.querySelector('#account').dataset.state !== 'synced'")
         self.synced()
@@ -251,22 +260,21 @@ class Sync(unittest.TestCase):
         self.page.open("/tests/blank.html")
         self.page.js("localStorage.removeItem('plain-notes:note:a')")
         self.page.open("/index.html")
-        self.synced("return document.querySelectorAll('#list a').length === 2")
+        self.synced(self.TWO_KEPT)
         self.assertEqual(self.cloud.note("a")["title"], "A")
 
     def test_both_changed_keeps_both(self):
         self.new_device(note("a", "A", "start"))
         self.sign_in()
         self.cloud.down = True
-        self.page.click("[data-key=all]")
-        self.page.click("#list a")
+        self.open_note("a")
         self.page.click("#body")
         self.page.type(" mine")
         self.page.wait("return document.querySelector('#account').dataset.state === 'problem'")
         self.remote("a", "A", "theirs")
         self.cloud.down = False
         self.sync()
-        self.synced("return document.querySelectorAll('#list a').length === 2")
+        self.synced(self.TWO_KEPT)
         self.assertEqual(self.cloud.note("a")["body"], "start mine")
         self.assertEqual(sorted(json.loads(r["data"])["body"] for r in self.cloud.rows.values()), ["start mine", "theirs"])
         self.assertEqual(self.titles(), ["A", "A (other copy)"])
@@ -275,11 +283,10 @@ class Sync(unittest.TestCase):
         self.new_device(note("a", "A", "start"))
         self.sign_in()
         self.cloud.before_write = lambda: self.remote("a", "A", "theirs")
-        self.page.click("[data-key=all]")
-        self.page.click("#list a")
+        self.open_note("a")
         self.page.click("#body")
         self.page.type(" mine")
-        self.page.wait("return document.querySelectorAll('#list a').length === 2")
+        self.page.wait(self.TWO_KEPT)
         self.synced()
         self.assertEqual(sorted(json.loads(r["data"])["body"] for r in self.cloud.rows.values()), ["start mine", "theirs"])
 
@@ -296,8 +303,7 @@ class Sync(unittest.TestCase):
     def test_clearing_a_note_does_not_bring_the_text_back(self):
         self.new_device(note("a", "", "x"))
         self.sign_in()
-        self.page.click("[data-key=all]")
-        self.page.click("#list a")
+        self.open_note("a")
         self.page.click("#body")
         self.page.press(CTRL, "a")
         self.page.type(BACKSPACE)

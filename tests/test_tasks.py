@@ -54,7 +54,7 @@ class Tasks(unittest.TestCase):
             self.page.wait("""const look = (s) => { const c = getComputedStyle(document.querySelector(s)); return c.backgroundColor + c.color; };
                 return look("#task-new") === look("#new-note")""")
             colours = self.page.js("""return [...new Set([...document.querySelectorAll(".tasks-pane svg, .folder-icon")]
-                .filter((n) => !n.closest("[class*=status-]")).map((n) => getComputedStyle(n).color))]""")
+                .filter((n) => !n.closest("[class*=status-], [class*=priority-]")).map((n) => getComputedStyle(n).color))]""")
             self.assertEqual(len(colours), 1, colours)
         icons = self.page.js("""return ["status", "priority"].map((f) => [...document.querySelectorAll(".chip")]
             .filter((n) => n.querySelector("select").dataset.key.startsWith(f)).map((n) => n.querySelector("svg")?.innerHTML || ""))""")
@@ -182,7 +182,7 @@ class Tasks(unittest.TestCase):
         self.page.wait(f"return document.querySelector('#{tab}-tab').hasAttribute('aria-current')")
 
     def test_notes_and_tasks_side_by_side_or_wide(self):
-        self.page.click("#new-note")
+        self.page.new_note()
         self.page.type("Note")
         self.page.click("#task-new")
         self.page.type("Task" + ENTER)
@@ -191,17 +191,16 @@ class Tasks(unittest.TestCase):
         self.assertEqual((note, self.panes()), (tasks, [True, True, True, False]))
         self.page.click("#tasks-widen")
         self.assertEqual(self.page.js(sizes), [0, 2 * tasks])
-        self.page.click("#list a")  # the note that is already open
+        self.page.click("#views .view[aria-current]")  # the folder of the note that is already open
         self.assertEqual(self.page.js(sizes), [note, tasks])
         self.page.click("#tasks-widen")
-        self.page.click("#new-note")
+        self.page.new_note("Other")
         self.assertEqual(self.page.js(sizes), [note, tasks])
 
     def test_medium_shows_tasks_below_the_note(self):
         self.width(900)
         self.assertEqual(self.panes(), [True, False, True, False])
-        self.page.click("#new-note")
-        self.page.wait("return document.activeElement.id === 'title'")
+        self.page.new_note()
         self.assertEqual(self.panes(), [True, True, True, False])
 
     def test_phone_has_tabs(self):
@@ -212,7 +211,6 @@ class Tasks(unittest.TestCase):
         self.assertTrue(self.page.js("return document.documentElement.scrollWidth <= innerWidth"))
         self.page.press(CTRL, "k")
         self.assertEqual((self.panes(), self.page.js("return document.activeElement.id")), ([True, False, False, True], "search"))
-        self.page.click("#new-note")
-        self.page.wait("return document.activeElement.id === 'title'")
+        self.page.new_note()
         self.assertEqual(self.panes(), [False, True, False, False])
 

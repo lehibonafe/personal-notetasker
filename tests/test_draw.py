@@ -105,7 +105,7 @@ class Draw(unittest.TestCase):
 
     def test_back_while_drawing_keeps_it(self):
         self.page.open("/index.html")
-        self.page.click("#new-note")
+        self.page.new_note()
         self.draw_box()
         self.page.js("history.back()")
         self.page.wait("return !document.querySelector('#draw-dialog').open")

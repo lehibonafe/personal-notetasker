@@ -171,6 +171,13 @@ class Page:
                       "return [r.x, r.y, r.width, r.height]", selector)
         self.move(box[0] + (box[2] / 2 if dx is None else dx), box[1] + (box[3] / 2 if dy is None else dy), click=True)
 
+    def new_note(self, folder="Note"):
+        """Clicks New note, names its folder and waits until its text has the cursor."""
+        self.click("#new-note")
+        self.wait("return document.querySelector('#folder-dialog').open")
+        self.type(folder + ENTER)
+        self.wait("return !document.querySelector('#folder-dialog').open && document.activeElement.closest('#body') !== null")
+
     def screenshot(self, path, width, height):
         import base64
         self.command("WebDriver:SetWindowRect", {"width": width, "height": height})

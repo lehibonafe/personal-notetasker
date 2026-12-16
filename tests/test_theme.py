@@ -78,7 +78,8 @@ class Theme(unittest.TestCase):
         self.page.js("""localStorage.clear(); localStorage["plain-notes:theme"] = arguments[0];
             for (const [id, status, priority] of arguments[2])
               localStorage["plain-notes:task:" + id] = JSON.stringify({ id, text: "Task " + id, status, priority, due: null, time: null, notes: "", created: 1, updated: 1 });
-            localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", body: arguments[1], folderId: null, pinned: false, created: 1, updated: 1, deleted: false, files: [] })""",
+            localStorage["plain-notes:folders"] = JSON.stringify([{ id: "f", name: "Folder" }]);
+            localStorage["plain-notes:note:n0"] = JSON.stringify({ id: "n0", body: arguments[1], folderId: "f", pinned: false, created: 1, updated: 1, deleted: false, files: [] })""",
             theme, BODY, TASKS)
         self.page.open("/index.html#n0")
         time.sleep(0.2)
