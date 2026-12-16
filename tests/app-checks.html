@@ -77,7 +77,7 @@ ok('ctrl+k',ev(d.activeElement,{key:'k',ctrlKey:true}).defaultPrevented&&d.activ
 const c0=kept();ev($('search'),{key:'n',code:'KeyN',altKey:true});await w8();ok('alt+n asks for a name',$('folder-dialog').open&&$('folder-name').value===''&&kept()===c0);$('folder-dialog').close();
 ev(d.activeElement,{key:'N',code:'KeyN',altKey:true,shiftKey:true});ok('alt+shift+n',$('folder-dialog').open&&$('folder-dialog-title').textContent==='New folder'&&$('folder-name').value===''&&kept()===c0);$('folder-dialog').close();
 f.style.width='375px';await w8();ev(d.activeElement,{key:'k',ctrlKey:true});ok('ctrl+k on narrow',d.activeElement===$('search')&&$('editor').hidden);f.style.width='1300px';await w8();
-localStorage['plain-notes:font']='code';await nav('/index.html?4');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('theme remembered, old font setting ignored',H().theme==='dark'&&w.getComputedStyle($('body')).fontFamily.includes('Source Serif 4')&&kept()===2);
+localStorage['plain-notes:font']='code';await nav('/index.html?4');w=f.contentWindow;d=w.document;w.confirm=()=>true;ok('theme remembered, old font setting ignored',H().theme==='dark'&&w.getComputedStyle($('body')).fontFamily.startsWith('"IBM Plex Sans"')&&items().length===2);
 localStorage['plain-notes:theme']='light';await w8(300);ok('theme syncs across tabs',H().theme==='light');
 // other tab = this parent page
 const k=Object.keys(localStorage).find(k=>k.includes('note:'));const n=JSON.parse(localStorage[k]);n.body='Changed elsewhere';localStorage[k]=JSON.stringify(n);await w8(300);type('search','elsewhere');ok('cross-tab',items().some(x=>x.textContent.includes('Changed elsewhere')));type('search','');
