@@ -52,8 +52,12 @@
   --blue: #0969da;
   --purple: #8250df;
   --pink: #bf3989;
-  --chip: #ebebeb;
-  --chip-hot: #c4c4c4;
+  --priority-high: #ffebe9;
+  --priority-high-text: #a40e26;
+  --priority-medium: #fff1e5;
+  --priority-medium-text: #953800;
+  --priority-low: #eaeef2;
+  --priority-low-text: #424a53;
   --status-todo: #fff8c5;
   --status-todo-text: #7d4e00;
   --status-doing: #ddf4ff;
@@ -98,8 +102,12 @@
   --blue: #4493f8;
   --purple: #ab7df8;
   --pink: #db61a2;
-  --chip: #2a2a2a;
-  --chip-hot: #555555;
+  --priority-high: #490202;
+  --priority-high-text: #ffa198;
+  --priority-medium: #3d1300;
+  --priority-medium-text: #ffa657;
+  --priority-low: #262c36;
+  --priority-low-text: #b1bac4;
   --status-todo: #341a00;
   --status-todo-text: #f2cc60;
   --status-doing: #0c2d6b;
@@ -327,8 +335,9 @@ mark, .found { border-radius: 2px; background: var(--found); color: var(--text);
 .status-todo { background: var(--status-todo); color: var(--status-todo-text); }
 .status-doing { background: var(--status-doing); color: var(--status-doing-text); }
 .status-done { background: var(--status-done); color: var(--status-done-text); }
-.priority-medium, .priority-low { background: var(--chip); }
-.priority-high { background: var(--chip-hot); }
+.priority-high { background: var(--priority-high); color: var(--priority-high-text); }
+.priority-medium { background: var(--priority-medium); color: var(--priority-medium-text); }
+.priority-low { background: var(--priority-low); color: var(--priority-low-text); }
 .priority-none { min-width: 2rem; background: none; color: var(--muted); font-weight: 400; }
 
 .task-table { width: 100%; min-width: 50rem; border-collapse: collapse; table-layout: fixed; }

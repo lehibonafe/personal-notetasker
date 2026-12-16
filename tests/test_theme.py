@@ -21,16 +21,10 @@ USES = [
     ("#tasks-clear", "borderTopColor", "--line"),
     (".tasks-views [aria-pressed='true']", "borderBottomColor", "--tab-line"),
     (".tabs a[aria-current]", "borderBottomColor", "--tab-line"),
-    # Each status has its colour; priorities are greys.
-    (".status-todo", "backgroundColor", "--status-todo"),
-    (".status-todo", "color", "--status-todo-text"),
-    (".status-doing", "backgroundColor", "--status-doing"),
-    (".status-doing", "color", "--status-doing-text"),
-    (".status-done", "backgroundColor", "--status-done"),
-    (".status-done", "color", "--status-done-text"),
-    (".priority-high", "backgroundColor", "--chip-hot"),
-    (".priority-medium", "backgroundColor", "--chip"),
-    (".priority-low", "backgroundColor", "--chip"),
+    # Each status and each priority has its colour.
+] + [(f".{kind}-{value}", prop, f"--{kind}-{value}{suffix}")
+     for kind, values in [("status", ("todo", "doing", "done")), ("priority", ("high", "medium", "low"))]
+     for value in values for prop, suffix in [("backgroundColor", ""), ("color", "-text")]
 ] + [(f".tok-{kind}", "color", f"--code-{name}") for kind, name in [
     ("comment", "comment"), ("keyword", "keyword"), ("string", "string"), ("number", "constant"),
     ("flag", "constant"), ("property", "constant"), ("command", "entity"), ("variable", "variable"), ("tag", "tag"),
@@ -42,8 +36,8 @@ READ_ON = [
     ("--muted", "--page"), ("--muted", "--side"), ("--muted", "--selected"),
     ("--on-primary", "--primary"), ("--on-primary", "--primary-hover"), ("--on-danger", "--danger"),
     ("--on-done", "--done"), ("--link", "--page"), ("--danger", "--page"), ("--text", "--found"),
-    ("--text", "--chip"), ("--text", "--chip-hot"),
 ] + [(f"--status-{s}-text", f"--status-{s}") for s in ("todo", "doing", "done")
+] + [(f"--priority-{p}-text", f"--priority-{p}") for p in ("high", "medium", "low")
 ] + [(f"--{c}", "--page") for c in ("red", "orange", "green", "blue", "purple", "pink")] + [
     (f"--code-{c}", "--side") for c in ("comment", "keyword", "string", "constant", "entity", "variable", "tag")]
 
@@ -116,10 +110,10 @@ class Theme(unittest.TestCase):
                 self.assertGreaterEqual(round(contrast(shown, under), 2), 4.5, f"{theme}: {fg} on {bg} ({shown} on {under})")
 
     def test_interface_is_black_and_white(self):
-        # Colour is left for what carries meaning: code, text coloured in a note, the status of a task, and red for delete.
+        # Colour is left for what carries meaning: code, text coloured in a note, the status and priority of a task, and red for delete.
         greys = ["--page", "--side", "--line", "--text", "--muted", "--selected", "--ring", "--button", "--button-hover",
                  "--primary", "--primary-hover", "--primary-border", "--on-primary", "--tab-line", "--found", "--link",
-                 "--done", "--on-done", "--on-danger", "--chip", "--chip-hot"]
+                 "--done", "--on-done", "--on-danger"]
         for theme in ("light", "dark"):
             self.open(theme)
             shown = self.page.js(RESOLVE + """const out = arguments[0].map((name) => resolve(name, "color"));
